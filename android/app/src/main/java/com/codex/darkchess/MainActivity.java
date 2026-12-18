@@ -2,10 +2,15 @@ package com.codex.darkchess;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -21,6 +26,54 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private WebView web;
     private PermissionRequest pendingMic;
+    private final Handler downloadsHandler = new Handler(Looper.getMainLooper());
+    private long updateDownloadId = -1;
+
+    private void reportDownload(String state, long loaded, long total) {
+        if (web != null) web.evaluateJavascript("window.updateDownloadProgress && window.updateDownloadProgress('" +
+            state + "'," + loaded + "," + total + ")", null);
+    }
+    private final Runnable pollDownload = new Runnable() {
+        @Override public void run() {
+            if (updateDownloadId < 0) return;
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            try (Cursor c = manager.query(new DownloadManager.Query().setFilterById(updateDownloadId))) {
+                if (c == null || !c.moveToFirst()) { reportDownload("failed", 0, 0); return; }
+                int status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                long loaded = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                if (status == DownloadManager.STATUS_SUCCESSFUL) { reportDownload("complete", loaded, total); return; }
+                if (status == DownloadManager.STATUS_FAILED) { reportDownload("failed", loaded, total); return; }
+                reportDownload("progress", loaded, total);
+                downloadsHandler.postDelayed(this, 350);
+            } catch (Exception e) { reportDownload("failed", 0, 0); }
+        }
+    };
+    private void downloadUpdate(String tag) {
+        if (tag == null || !tag.matches("v[0-9]+\\.[0-9]+\\.[0-9]+")) { reportDownload("failed", 0, 0); return; }
+        String url = "https://raw.githubusercontent.com/zaidamallah9-alt/dark-chess/" + tag + "/downloads/Dark-Chess.apk";
+        try {
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url))
+                .setTitle("Dark Chess " + tag)
+                .setDescription("تحميل تحديث شطرنج الظلال")
+                .setMimeType("application/vnd.android.package-archive")
+                .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "Dark-Chess-" + tag + "-" + System.currentTimeMillis() + ".apk")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            updateDownloadId = manager.enqueue(request);
+            downloadsHandler.removeCallbacks(pollDownload);
+            downloadsHandler.post(pollDownload);
+        } catch (Exception e) { reportDownload("failed", 0, 0); }
+    }
+    private void openUpdate() {
+        try {
+            DownloadManager manager = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            Uri file = manager.getUriForDownloadedFile(updateDownloadId);
+            if (file == null) { reportDownload("open-failed", 0, 0); return; }
+            startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(file, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        } catch (Exception e) { reportDownload("open-failed", 0, 0); }
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -46,6 +99,11 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                if (request.isForMainFrame() && "darkchess".equals(uri.getScheme())) {
+                    if ("download".equals(uri.getHost())) downloadUpdate(uri.getLastPathSegment());
+                    else if ("open-update".equals(uri.getHost())) openUpdate();
+                    return true;
+                }
                 if (HOST.equals(uri.getHost())) return false;
                 if (request.isForMainFrame() && "https".equals(uri.getScheme())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) {}
@@ -87,5 +145,9 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("(function(){var g=document.getElementById('game');if(g&&!g.classList.contains('hide')){document.getElementById('re').click();return true}return false})()", new ValueCallback<String>() { @Override public void onReceiveValue(String result) { if (!"true".equals(result)) finish(); } });
         else super.onBackPressed();
     }
-    @Override protected void onDestroy() { if (web != null) web.destroy(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        downloadsHandler.removeCallbacks(pollDownload);
+        if (web != null) { web.destroy(); web = null; }
+        super.onDestroy();
+    }
 }

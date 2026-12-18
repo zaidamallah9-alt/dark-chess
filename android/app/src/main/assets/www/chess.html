@@ -88,13 +88,21 @@ footer b{color:var(--fg)}
 @keyframes sparkFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) scale(.15)}}
 @keyframes pieceStrike{0%{filter:brightness(1.7);transform:scale(1.08)}100%{filter:none;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.particle,.sq.strike{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+.update-progress{margin:12px 0;text-align:center;color:#f3c85e;font-size:14px}
+.update-track{height:12px;background:#151310;border:1px solid #6a5435;border-radius:99px;overflow:hidden}
+#updateBar{height:100%;width:0;background:linear-gradient(90deg,#b88128,#ffe078);border-radius:99px;transition:width .2s}
+.update-track.indeterminate #updateBar{animation:downloadPulse 1.2s ease-in-out infinite alternate}
+@keyframes downloadPulse{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 </style>
 </head>
 <body>
 <div id="app">
 <div class="app-head"><h1>♞ شطرنج الظلال</h1><button id="more" class="more-btn" aria-label="القائمة" aria-expanded="false">⋮</button></div>
-<div id="moreMenu" class="more-menu hide"><button id="checkUpdates">⟳ تحقق من التحديثات</button><button id="helpButton">؟ المساعدة</button><span class="version-note" id="versionNote">الإصدار 1.1.0</span></div>
-<div id="updateDialog" class="pm hide"><div class="box dlg update-box"><h2 id="updateTitle">التحديثات</h2><p id="updateText"></p><div><button id="installUpdate" class="hide">فتح صفحة التحديث</button><button id="closeUpdate">حسناً</button></div></div></div>
+<div id="moreMenu" class="more-menu hide"><button id="checkUpdates">⟳ تحقق من التحديثات</button><button id="helpButton">؟ المساعدة</button><span class="version-note" id="versionNote">الإصدار 1.2.0</span></div>
+<div id="updateDialog" class="pm hide"><div class="box dlg update-box"><h2 id="updateTitle">التحديثات</h2><p id="updateText"></p>
+<div id="updateProgress" class="update-progress hide">
+<div id="updateTrack" class="update-track" role="progressbar" aria-label="تقدم التحميل" aria-valuemin="0" aria-valuemax="100"><div id="updateBar"></div></div>
+<span id="updatePercent" aria-live="polite"></span></div><div><button id="installUpdate" class="hide">فتح صفحة التحديث</button><button id="closeUpdate">حسناً</button></div></div></div>
 <div id="setup" class="card">
 <b>مع شكون؟</b>
 <div class="row" id="mb"><button data-v="0" class="on">مع صاحبي (نفس الهاتف)</button><button data-v="1">ضد الكمبيوتر</button><button data-v="2">أونلاين 🌐</button></div>
@@ -122,7 +130,7 @@ footer b{color:var(--fg)}
 <div class="frame"><div id="bd"></div></div>
 <div class="row" style="justify-content:center;margin-top:12px"><button id="un">↩ رجوع</button><button id="dr">🤝 تعادل</button><button id="rs">🏳️ استسلام</button><button id="fs">⛶</button><button id="re">لعبة جديدة</button></div>
 <div class="audio-bar"><button id="musicToggle" aria-pressed="true">🎵 الموسيقى: شغالة</button><button id="sfxToggle" aria-pressed="true">🔊 المؤثرات: شغالة</button></div>
-<div id="chatArea" class="chat-area hide"><b>الدردشة مع اللاعب</b><div id="chatLog" class="chat-log" role="log" aria-live="polite"><div class="chat-info">تبدأ الدردشة منين يتصل صاحبك.</div></div><form id="chatForm"><input id="chatInput" maxlength="240" autocomplete="off" placeholder="كتب رسالة قصيرة..." aria-label="رسالة"><button id="chatSend" type="submit">إرسال</button></form><div class="voice-bar"><button id="voice" type="button" disabled>🎙️ شغل الصوت</button><button id="hearAudio" type="button" class="hide">🔊 شغل صوت المنافس</button><button id="voiceEnd" type="button" class="hide">إنهاء الصوت</button><span id="voiceStatus">الصوت اختيارياً، غير ملي تضغط على الميكروفون.</span></div><div class="capture-note">ما كيتشعلش الميكروفون حتى تضغط على الزر وتسمح به.</div><audio id="remoteAudio" autoplay playsinline></audio></div>
+<div id="chatArea" class="chat-area hide"><b>الدردشة مع اللاعب</b><div id="chatLog" class="chat-log" role="log" aria-live="polite"><div class="chat-info">تبدأ الدردشة منين يتصل صاحبك.</div></div><form id="chatForm"><input id="chatInput" maxlength="240" autocomplete="off" placeholder="كتب رسالة قصيرة..." aria-label="رسالة"><button id="chatSend" type="submit">إرسال</button></form><div class="voice-bar"><button id="voice" type="button" disabled>🎙️ شغل الصوت</button><button id="voiceEnd" type="button" class="hide">إنهاء الصوت</button><span id="voiceStatus">الصوت اختيارياً، غير ملي تضغط على الميكروفون.</span></div><div class="capture-note">ما كيتشعلش الميكروفون حتى تضغط على الزر وتسمح به.</div><audio id="remoteAudio" autoplay playsinline></audio></div>
 </div>
 </div>
 <script src="app-config.js"></script>
@@ -155,36 +163,188 @@ const fx={ctx:null,music:true,sfx:true,loop:null,drone:[],beat:0,
 };
 let peer=null,conn=null,onlineRole='',netTimer=null,drawWaiting=false,localStream=null,mediaCall=null,voiceOn=false,voiceMuted=false,remoteVoiceReady=false;
 const APP_VERSION=(window.CHESS_CONFIG&&window.CHESS_CONFIG.version)||'1.0.0';
-function openUpdateDialog(title,message,assetUrl='',pageUrl=''){ $('updateTitle').textContent=title;$('updateText').textContent=message;const b=$('installUpdate');b.classList.toggle('hide',!assetUrl&&!pageUrl);b.dataset.asset=assetUrl;b.dataset.page=pageUrl;$('updateDialog').classList.remove('hide') }
+
 function versionCompare(a,b){const x=String(a).replace(/^v/i,'').split(/[.+-]/).map(n=>parseInt(n,10)||0),y=String(b).replace(/^v/i,'').split(/[.+-]/).map(n=>parseInt(n,10)||0);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
-async function checkUpdates(manual=false){const repo=window.CHESS_CONFIG&&window.CHESS_CONFIG.githubRepo;if(!repo||!/^[\w.-]+\/[\w.-]+$/.test(repo)){if(manual)openUpdateDialog('التحديثات','خدمة التحديثات كتحتاج رابط مستودع GitHub فإعدادات اللعبة.');return}if(manual)openUpdateDialog('كنقلب على تحديثات...','لحظة من فضلك.');try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub '+r.status);const d=await r.json(),tag=String(d.tag_name||'').replace(/^v/i,'');if(versionCompare(tag,APP_VERSION)<=0){if(manual)openUpdateDialog('اللعبة محدثة','عندك آخر إصدار ('+APP_VERSION+').');return}const apk=(d.assets||[]).find(a=>/\.apk$/i.test(a.name));openUpdateDialog('كاين تحديث جديد','الإصدار '+tag+' متوفر.'+(d.body?' '+String(d.body).slice(0,260):''),apk?apk.browser_download_url:'',d.html_url||'')}catch(e){if(manual)openUpdateDialog('تعذر التحقق','تأكد من الإنترنت ورابط GitHub، ثم عاود المحاولة.')}}
+let updateInfo = null, downloadActive = false, downloadedNative = false;
+const isAndroidApp = () => location.hostname === 'appassets.androidplatform.net';
+function openUpdateDialog(title, message) {
+  if (downloadActive) return;
+  $('updateTitle').textContent = title; $('updateText').textContent = message;
+  $('installUpdate').classList.add('hide'); $('installUpdate').textContent = 'تحميل التحديث';
+  $('updateProgress').classList.add('hide'); $('closeUpdate').disabled = false;
+  updateInfo = null; downloadedNative = false;
+  $('updateDialog').classList.remove('hide');
+}
+async function checkUpdates(manual = false) {
+  if (downloadActive) return;
+  const repo = window.CHESS_CONFIG && window.CHESS_CONFIG.githubRepo;
+  if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    if (manual) openUpdateDialog('التحديثات', 'رابط GitHub غير مضبوط.');
+    return;
+  }
+  if (manual) openUpdateDialog('كنقلب على تحديثات...', 'لحظة من فضلك.');
+  try {
+    const response = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {headers:{Accept:'application/vnd.github+json'}});
+    if (!response.ok) throw new Error('GitHub ' + response.status);
+    const release = await response.json(), tag = String(release.tag_name || '');
+    if (versionCompare(tag, APP_VERSION) <= 0) {
+      if (manual) openUpdateDialog('اللعبة محدثة', 'عندك آخر إصدار (' + APP_VERSION + ').');
+      return;
+    }
+    const apk = (release.assets || []).find(a => /\.apk$/i.test(a.name));
+    if (!/^v\d+\.\d+\.\d+$/.test(tag) || !apk) {
+      openUpdateDialog('كاين تحديث جديد', 'الإصدار ' + tag + ' متوفر، ولكن ملف APK مازال ما ترفعش.');
+      return;
+    }
+    openUpdateDialog('كاين تحديث جديد', 'الإصدار ' + tag + ' متوفر.');
+    updateInfo = {tag, url:'https://raw.githubusercontent.com/' + repo + '/' + tag + '/downloads/Dark-Chess.apk'};
+    $('installUpdate').classList.remove('hide');
+    if (manual) startUpdateDownload();
+  } catch (e) {
+    if (manual) openUpdateDialog('تعذر التحقق', 'تأكد من الإنترنت وعاود المحاولة.');
+  }
+}
+function updateProgress(state, loaded = 0, total = 0) {
+  const bar = $('updateBar'), track = $('updateTrack'), label = $('updatePercent');
+  $('updateProgress').classList.remove('hide');
+  if (state === 'failed' || state === 'open-failed') {
+    downloadActive = false; $('closeUpdate').disabled = false;
+    $('updateText').textContent = state === 'failed' ? 'تعذر التحميل. تأكد من الإنترنت وعاود المحاولة.' : 'فتح الملف من إشعار التحميل.';
+    $('installUpdate').textContent = state === 'failed' ? 'عاود التحميل' : 'فتح ملف APK';
+    $('installUpdate').classList.remove('hide'); return;
+  }
+  const done = state === 'complete', percent = done ? 100 : total > 0 ? Math.min(99, Math.floor(loaded * 100 / total)) : null;
+  track.classList.toggle('indeterminate', percent === null);
+  bar.style.width = (percent === null ? 30 : percent) + '%';
+  if (percent === null) track.removeAttribute('aria-valuenow'); else track.setAttribute('aria-valuenow', String(percent));
+  label.textContent = percent === null ? 'كنحملو التحديث...' : percent + '%';
+  $('updateText').textContent = done ? (isAndroidApp() ? 'تكمل التحميل. تقدر تفتح ملف APK.' : 'تكمل تجهيز الملف وبدأ الحفظ فالمتصفح.') : 'كنحملو التحديث...';
+  $('closeUpdate').disabled = !done;
+  if (done) {
+    downloadActive = false; downloadedNative = isAndroidApp();
+    $('installUpdate').classList.toggle('hide', !downloadedNative);
+    $('installUpdate').textContent = 'فتح ملف APK';
+  }
+}
+window.updateDownloadProgress = updateProgress;
+async function startUpdateDownload() {
+  if (downloadedNative) { location.href = 'darkchess://open-update/'; return; }
+  if (!updateInfo || downloadActive) return;
+  downloadActive = true; $('installUpdate').classList.add('hide'); updateProgress('progress');
+  if (isAndroidApp()) { location.href = 'darkchess://download/' + updateInfo.tag; return; }
+  try {
+    const response = await fetch(updateInfo.url);
+    if (!response.ok || !response.body) throw new Error('Download failed');
+    const total = Number(response.headers.get('content-length')) || 0;
+    const reader = response.body.getReader(), chunks = []; let loaded = 0;
+    for (;;) {
+      const part = await reader.read(); if (part.done) break;
+      chunks.push(part.value); loaded += part.value.length; updateProgress('progress', loaded, total);
+    }
+    const blob = new Blob(chunks, {type:'application/vnd.android.package-archive'});
+    const url = URL.createObjectURL(blob), link = document.createElement('a');
+    link.href = url; link.download = 'Dark-Chess.apk'; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000); updateProgress('complete', loaded, total);
+  } catch (e) { updateProgress('failed'); }
+}
+
 window.updateStatus=function(message){openUpdateDialog('تثبيت التحديث',message||'تبع خطوات Android لإكمال التثبيت.')};
 function showHelp(){openUpdateDialog('المساعدة','اللعب المحلي ما يحتاجش إنترنت. للعب أونلاين، واحد ينشئ غرفة ويشارك الكود. الشات والصوت يشتغلو بعد الاتصال، والميكروفون اختياري. التحديثات كتحتاج إنترنت.');}
 function netStatus(t){$('netStatus').textContent=t}
 function appendChat(name,text,mine=false){const log=$('chatLog'),line=document.createElement('div');line.className='chat-line'+(mine?' me':'');const who=document.createElement('b');who.textContent=name+': ';line.append(who,document.createTextNode(String(text).slice(0,240)));log.appendChild(line);while(log.children.length>45)log.removeChild(log.firstChild);log.scrollTop=log.scrollHeight}
 function voiceUi(){const b=$('voice');b.textContent=voiceOn?(voiceMuted?'🎙️ فتح الميكروفون':'🔇 كتم الميكروفون'):'🎙️ شغل الصوت';$('voiceEnd').classList.toggle('hide',!voiceOn);b.disabled=mode===2&&!(conn&&conn.open)}
-function stopVoice(notify=true){if(notify)sendNet({type:'voice-stop'});if(mediaCall){const old=mediaCall;mediaCall=null;try{old.close()}catch{}}if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}voiceOn=false;voiceMuted=false;remoteVoiceReady=false;$('remoteAudio').srcObject=null;$('hearAudio').classList.add('hide');$('voiceStatus').textContent='الصوت اختيارياً، غير ملي تضغط على الميكروفون.';voiceUi()}
-function bindMedia(call){mediaCall=call;call.on('stream',stream=>{const a=$('remoteAudio');a.srcObject=stream;a.play().then(()=>{$('voiceStatus').textContent='الصوت متصل.'}).catch(()=>{$('hearAudio').classList.remove('hide');$('voiceStatus').textContent='ضغط على تشغيل صوت المنافس.'})});call.on('close',()=>{if(mediaCall===call)mediaCall=null;$('remoteAudio').srcObject=null;$('hearAudio').classList.add('hide');if(voiceOn)$('voiceStatus').textContent='تقطع الصوت؛ تقدر تعاود تشغيله.'});call.on('error',()=>{$('voiceStatus').textContent='تعذر اتصال الصوت. جرب من جديد.'})}
+function stopVoice(notify=true){if(notify)sendNet({type:'voice-stop'});if(mediaCall){const old=mediaCall;mediaCall=null;try{old.close()}catch{}}disconnectVoiceOutput();if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}voiceOn=false;voiceMuted=false;remoteVoiceReady=false;$('remoteAudio').srcObject=null;$('voiceStatus').textContent='الصوت اختيارياً، غير ملي تضغط على الميكروفون.';voiceUi()}
+let voiceOutput = null;
+function disconnectVoiceOutput() {
+  if (voiceOutput) { try { voiceOutput.disconnect(); } catch {} voiceOutput = null; }
+}
+function prepareVoiceOutput() {
+  const context = fx.ensure();
+  if (context && context.state === 'suspended') context.resume().catch(() => {});
+  return context;
+}
+function bindMedia(call) {
+  mediaCall = call;
+  call.on('stream', stream => {
+    disconnectVoiceOutput();
+    const context = prepareVoiceOutput();
+    if (context) {
+      try {
+        voiceOutput = context.createMediaStreamSource(stream);
+        voiceOutput.connect(context.destination);
+        $('voiceStatus').textContent = 'الصوت متصل.';
+        return;
+      } catch {}
+    }
+    const audio = $('remoteAudio');
+    audio.srcObject = stream;
+    audio.play().then(() => { $('voiceStatus').textContent = 'الصوت متصل.'; })
+      .catch(() => { $('voiceStatus').textContent = 'تعذر تشغيل صوت المنافس على هاد الجهاز.'; });
+  });
+  call.on('close', () => {
+    if (mediaCall !== call) return;
+    mediaCall = null; disconnectVoiceOutput(); $('remoteAudio').srcObject = null;
+    if (voiceOn) $('voiceStatus').textContent = 'تقطع الصوت، تقدر تعاود تشغلو.';
+  });
+  call.on('error', () => { $('voiceStatus').textContent = 'تعذر اتصال الصوت. جرب من جديد.'; });
+}
+
 function tryStartVoice(){if(onlineRole==='host'&&voiceOn&&remoteVoiceReady&&conn&&conn.open&&peer&&!mediaCall){$('voiceStatus').textContent='كنربطو الصوت...';bindMedia(peer.call(conn.peer,localStream))}}
-async function voiceAction(){if(!conn||!conn.open)return;if(voiceOn){voiceMuted=!voiceMuted;localStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);$('voiceStatus').textContent=voiceMuted?'الميكروفون مكتوم، والصوت باقي خدام.':'الميكروفون خدام.';voiceUi();return}try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('unsupported');localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});voiceOn=true;voiceMuted=false;voiceUi();$('voiceStatus').textContent='كنستناو الطرف الآخر يشغل الصوت...';sendNet({type:'voice-ready'});tryStartVoice()}catch(e){localStream=null;$('voiceStatus').textContent=e&&e.name==='NotAllowedError'?'سمح باستعمال الميكروفون باش يخدم الصوت.':'ما قدرناش نوصلو للميكروفون على هاد الجهاز.'}}
+async function voiceAction(){if(!conn||!conn.open)return;prepareVoiceOutput();if(voiceOn){voiceMuted=!voiceMuted;localStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);$('voiceStatus').textContent=voiceMuted?'الميكروفون مكتوم، والصوت باقي خدام.':'الميكروفون خدام.';voiceUi();return}try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('unsupported');localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});voiceOn=true;voiceMuted=false;voiceUi();$('voiceStatus').textContent='كنستناو الطرف الآخر يشغل الصوت...';sendNet({type:'voice-ready'});tryStartVoice()}catch(e){localStream=null;$('voiceStatus').textContent=e&&e.name==='NotAllowedError'?'سمح باستعمال الميكروفون باش يخدم الصوت.':'ما قدرناش نوصلو للميكروفون على هاد الجهاز.'}}
 function closeNetwork(){if(netTimer)clearTimeout(netTimer);netTimer=null;drawWaiting=false;stopVoice(false);try{if(conn)conn.close();if(peer)peer.destroy()}catch{}conn=null;peer=null;onlineRole='';$('netPanel').classList.add('hide');$('chatArea').classList.add('hide')}
 function showGame(){ $('setup').classList.add('hide');$('game').classList.remove('hide');$('netPanel').classList.toggle('hide',mode!==2);$('chatArea').classList.toggle('hide',mode!==2) }
 function bindConnection(c){if(conn&&conn.open){c.close();return}conn=c;c.on('open',()=>{netStatus('اتصل اللاعب الآخر.');appendChat('النظام','اتصل اللاعب الآخر. تقدروا تهضرو هنا.');if(onlineRole==='host')sendNet({type:'sync',state:cur,last:lm,result:over,winner:res});render()});c.on('data',receiveNet);c.on('close',()=>{if(conn!==c)return;stopVoice(false);conn=null;drawWaiting=false;netStatus('انقطع الاتصال. تقدر تعاود تدخل بكود الغرفة.');render()});c.on('error',()=>netStatus('وقع مشكل فالاتصال. راجع كود الغرفة والإنترنت.'))}
-function beginOnline(role){
- if(typeof Peer==='undefined'){ $('onlineStatus').textContent='مكتبة الاتصال ما تحملاتش. خاص الإنترنت وإعادة فتح اللعبة.';return }
- closeNetwork();$('inviteLine').classList.add('hide');mode=2;onlineRole=role;me=role==='host'?'w':'b';fx.start();$('onlineStatus').textContent='كنوجد الاتصال...';
- peer=new Peer(undefined,{debug:0});
- peer.on('call',call=>{if(onlineRole==='join'&&voiceOn&&localStream){call.answer(localStream);bindMedia(call)}else call.close()});
- peer.on('open',id=>{if(role==='host'){
-   $('inviteLine').classList.remove('hide');$('roomCode').textContent=id;netStatus('شارك هاد الكود مع صاحبك، وتسنى حتى يتصل. أنت تلعب بالأبيض.');
-   peer.on('connection',bindConnection);start();
-  }else{
-   const room=$('joinCode').value.trim();if(!room){$('onlineStatus').textContent='دخل كود الغرفة أولاً.';closeNetwork();return}
-   netStatus('كنحاول نتصل بالغرفة...');bindConnection(peer.connect(room,{reliable:true}));start();
-   netTimer=setTimeout(()=>{if(!conn||!conn.open)netStatus('ما قدرناش نوصلو. تأكد من الكود والإنترنت.');},12000)
-  }});
- peer.on('error',e=>{const msg=e&&e.type==='peer-unavailable'?'الغرفة ما تلقاتش. راجع الكود.':'تعذر الاتصال بخدمة الغرف. راجع الإنترنت وحاول ثانية.';$('onlineStatus').textContent=msg;netStatus(msg)});
+function shortRoomCode() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = 'DC';
+  for (let i = 0; i < 6; i++) code += letters[Math.floor(Math.random() * letters.length)];
+  return code;
 }
+function normalizeRoomCode(value) {
+  const code = String(value || '').trim();
+  return /^dc[a-z2-9]{6}$/i.test(code) ? code.toUpperCase() : code;
+}
+function beginOnline(role) {
+  if (typeof Peer === 'undefined') {
+    $('onlineStatus').textContent = 'مكتبة الاتصال ما تحملاتش. خاص الإنترنت وإعادة فتح اللعبة.'; return;
+  }
+  closeNetwork(); $('inviteLine').classList.add('hide'); mode = 2; onlineRole = role;
+  me = role === 'host' ? 'w' : 'b'; fx.start(); $('onlineStatus').textContent = 'كنوجد الاتصال...';
+  let attempts = 0;
+  function connectPeer() {
+    const current = new Peer(role === 'host' ? shortRoomCode() : undefined, {debug:0});
+    peer = current;
+    current.on('call', call => {
+      if (onlineRole === 'join' && voiceOn && localStream) { call.answer(localStream); bindMedia(call); }
+      else call.close();
+    });
+    current.on('open', id => {
+      if (peer !== current) return;
+      if (role === 'host') {
+        $('inviteLine').classList.remove('hide'); $('roomCode').textContent = id;
+        netStatus('شارك هاد الكود مع صاحبك، وتسنى حتى يتصل. أنت تلعب بالأبيض.');
+        current.on('connection', bindConnection); start();
+      } else {
+        const room = normalizeRoomCode($('joinCode').value);
+        if (!room) { $('onlineStatus').textContent = 'دخل كود الغرفة أولاً.'; closeNetwork(); return; }
+        netStatus('كنحاول نتصل بالغرفة...'); bindConnection(current.connect(room, {reliable:true})); start();
+        netTimer = setTimeout(() => {
+          if (!conn || !conn.open) netStatus('ما قدرناش نوصلو. تأكد من الكود والإنترنت.');
+        }, 12000);
+      }
+    });
+    current.on('error', e => {
+      if (peer !== current) return;
+      if (role === 'host' && e && e.type === 'unavailable-id' && attempts++ < 6) {
+        current.destroy(); connectPeer(); return;
+      }
+      const msg = e && e.type === 'peer-unavailable' ? 'الغرفة ما تلقاتش. راجع الكود.' : 'تعذر الاتصال بخدمة الغرف. راجع الإنترنت وحاول ثانية.';
+      $('onlineStatus').textContent = msg; netStatus(msg);
+    });
+  }
+  connectPeer();
+}
+
 function sendNet(o){if(conn&&conn.open)conn.send(o)}
 function receiveNet(d){if(!d||!d.type)return;
  if(d.type==='sync'&&onlineRole==='join'&&d.state&&Array.isArray(d.state.b)&&d.state.b.length===64){cur=d.state;lm=d.last||null;H=[];sel=-1;next();if(d.result){over=d.result;res=d.winner;render()}return}
@@ -321,10 +481,11 @@ $('host').onclick=()=>beginOnline('host');$('join').onclick=()=>beginOnline('joi
 $('musicToggle').onclick=()=>fx.toggleMusic();$('sfxToggle').onclick=()=>fx.toggleSfx();
 $('chatForm').onsubmit=e=>{e.preventDefault();const text=$('chatInput').value.trim();if(!text||!conn||!conn.open)return;appendChat('أنت',text,true);sendNet({type:'chat',text:text.slice(0,240)});$('chatInput').value=''};
 $('voice').onclick=voiceAction;$('voiceEnd').onclick=()=>stopVoice(true);
-$('hearAudio').onclick=()=>$('remoteAudio').play().then(()=>{$('hearAudio').classList.add('hide');$('voiceStatus').textContent='الصوت متصل.'}).catch(()=>{$('voiceStatus').textContent='تعذر تشغيل الصوت.'});
+
 $('more').onclick=()=>{const open=$('moreMenu').classList.toggle('hide')===false;$('more').setAttribute('aria-expanded',String(open))};
 $('checkUpdates').onclick=()=>{$('moreMenu').classList.add('hide');checkUpdates(true)};$('helpButton').onclick=()=>{$('moreMenu').classList.add('hide');showHelp()};
-$('closeUpdate').onclick=()=>$('updateDialog').classList.add('hide');$('installUpdate').onclick=()=>{const url=$('installUpdate').dataset.page||$('installUpdate').dataset.asset;if(!url)return;if(/^https:\/\/github\.com\//i.test(url))location.href=url;else openUpdateDialog('رابط غير صالح','التحديثات كتقبل غير الروابط الرسمية ديال GitHub.')};
+$('closeUpdate').onclick=()=>$('updateDialog').classList.add('hide');
+$('installUpdate').onclick=startUpdateDownload;
 $('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText($('roomCode').textContent);netStatus('تنسخ الكود. صيفطو لصاحبك.')}catch{netStatus('حدد الكود ونسخو يدوياً.')}};
 $('rematch').onclick=()=>sendNet({type:'rematch-request'});
 document.addEventListener('DOMContentLoaded',()=>{ $('versionNote').textContent='الإصدار '+APP_VERSION;setTimeout(()=>checkUpdates(false),900) });
