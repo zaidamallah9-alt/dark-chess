@@ -81,6 +81,15 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(0xff171716);
         web = new WebView(this);
         web.setBackgroundColor(0xff171716);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            web.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
+                @Override public android.view.WindowInsets onApplyWindowInsets(android.view.View view, android.view.WindowInsets insets) {
+                    view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+                    return insets.consumeSystemWindowInsets();
+                }
+            });
+        }
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -98,14 +107,20 @@ public class MainActivity extends Activity {
                 catch (IOException e) { return null; }
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                if (request.isForMainFrame() && "darkchess".equals(uri.getScheme())) {
+                if (!request.isForMainFrame()) return false;
+                return handleNavigation(request.getUrl());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handleNavigation(Uri.parse(url));
+            }
+            private boolean handleNavigation(Uri uri) {
+                if ("darkchess".equals(uri.getScheme())) {
                     if ("download".equals(uri.getHost())) downloadUpdate(uri.getLastPathSegment());
                     else if ("open-update".equals(uri.getHost())) openUpdate();
                     return true;
                 }
                 if (HOST.equals(uri.getHost())) return false;
-                if (request.isForMainFrame() && "https".equals(uri.getScheme())) {
+                if ("https".equals(uri.getScheme())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) {}
                     return true;
                 }

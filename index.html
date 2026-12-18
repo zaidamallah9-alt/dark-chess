@@ -93,12 +93,17 @@ footer b{color:var(--fg)}
 #updateBar{height:100%;width:0;background:linear-gradient(90deg,#b88128,#ffe078);border-radius:99px;transition:width .2s}
 .update-track.indeterminate #updateBar{animation:downloadPulse 1.2s ease-in-out infinite alternate}
 @keyframes downloadPulse{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@supports not (aspect-ratio:1/1){
+  .sq{height:0;padding-bottom:100%}
+  .sq>span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+}
+@supports not (font-size:min(1vw,1px)){.sq{font-size:10.5vw}}
 </style>
 </head>
 <body>
 <div id="app">
 <div class="app-head"><h1>♞ شطرنج الظلال</h1><button id="more" class="more-btn" aria-label="القائمة" aria-expanded="false">⋮</button></div>
-<div id="moreMenu" class="more-menu hide"><button id="checkUpdates">⟳ تحقق من التحديثات</button><button id="helpButton">؟ المساعدة</button><span class="version-note" id="versionNote">الإصدار 1.2.1</span></div>
+<div id="moreMenu" class="more-menu hide"><button id="checkUpdates">⟳ تحقق من التحديثات</button><button id="helpButton">؟ المساعدة</button><span class="version-note" id="versionNote">الإصدار 1.2.2</span></div>
 <div id="updateDialog" class="pm hide"><div class="box dlg update-box"><h2 id="updateTitle">التحديثات</h2><p id="updateText"></p>
 <div id="updateProgress" class="update-progress hide">
 <div id="updateTrack" class="update-track" role="progressbar" aria-label="تقدم التحميل" aria-valuemin="0" aria-valuemax="100"><div id="updateBar"></div></div>
@@ -133,7 +138,7 @@ footer b{color:var(--fg)}
 <div id="chatArea" class="chat-area hide"><b>الدردشة مع اللاعب</b><div id="chatLog" class="chat-log" role="log" aria-live="polite"><div class="chat-info">تبدأ الدردشة منين يتصل صاحبك.</div></div><form id="chatForm"><input id="chatInput" maxlength="240" autocomplete="off" placeholder="كتب رسالة قصيرة..." aria-label="رسالة"><button id="chatSend" type="submit">إرسال</button></form><div class="voice-bar"><button id="voice" type="button" disabled>🎙️ شغل الصوت</button><button id="voiceEnd" type="button" class="hide">إنهاء الصوت</button><span id="voiceStatus">الصوت اختيارياً، غير ملي تضغط على الميكروفون.</span></div><div class="capture-note">ما كيتشعلش الميكروفون حتى تضغط على الزر وتسمح به.</div><audio id="remoteAudio" autoplay playsinline></audio></div>
 </div>
 </div>
-<script src="app-config.js?v=1.2.1"></script>
+<script src="app-config.js?v=1.2.2"></script>
 <script src="peerjs.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -152,11 +157,11 @@ const V={p:100,n:320,b:330,r:500,q:900,k:0};
 const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],KG=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 let H,cur,lm,mode=0,diff=1,me='w',sel=-1,L=[],over=null,busy=0,res=null,botTimer=null;
 const fx={ctx:null,music:true,sfx:true,loop:null,drone:[],beat:0,
- ensure(){if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;this.ctx=new A()}if(this.ctx.state==='suspended')this.ctx.resume();return this.ctx},
+ ensure(){try{if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;this.ctx=new A()}if(this.ctx.state==='suspended'){const p=this.ctx.resume();if(p&&p.catch)p.catch(()=>{})}return this.ctx}catch(e){return null}},
  osc(freq,dur,type='sine',vol=.1,endFreq=null,filter=null){const c=this.ensure();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,c.currentTime);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),c.currentTime+dur);if(filter){const f=c.createBiquadFilter();f.type=filter.type;f.frequency.value=filter.freq;o.connect(f);f.connect(g)}else o.connect(g);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),c.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+dur);g.connect(c.destination);o.start();o.stop(c.currentTime+dur+.03)},
  noise(dur,vol,filterType='lowpass',freq=1100){const c=this.ensure();if(!c)return;const n=Math.max(1,Math.ceil(c.sampleRate*dur)),buf=c.createBuffer(1,n,c.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;f.type=filterType;f.frequency.value=freq;g.gain.setValueAtTime(vol,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+dur);src.connect(f);f.connect(g);g.connect(c.destination);src.start();src.stop(c.currentTime+dur)},
  start(){this.ensure();if(!this.music||!this.ctx||this.loop)return;const c=this.ctx;for(const [f,v] of [[55,.025],[82.41,.012]]){const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type='triangle';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=145;g.gain.value=v;o.connect(lp);lp.connect(g);g.connect(c.destination);o.start();this.drone.push(o)}const notes=[110,116.54,98,87.31,130.81,98];const phrase=()=>{if(!this.music)return;const f=notes[this.beat++%notes.length];this.osc(f,1.9,'triangle',.035);if(this.beat%3===0){this.osc(92,.36,'sine',.055,38);this.noise(.12,.025,'lowpass',420)}};phrase();this.loop=setInterval(phrase,2800)},
- stop(){if(this.loop){clearInterval(this.loop);this.loop=null}for(const o of this.drone){try{o.stop()}catch{}}this.drone=[]},
+ stop(){if(this.loop){clearInterval(this.loop);this.loop=null}for(const o of this.drone){try{o.stop()}catch(_error){}}this.drone=[]},
  move(capture,check){if(!this.sfx)return;this.ensure();if(capture){this.osc(125,.42,'sine',.28,43);this.noise(.2,.19,'lowpass',760);this.osc(680,.11,'triangle',.07,240)}else{this.osc(185,.12,'triangle',.095,112);this.noise(.055,.095,'bandpass',1550)}if(check){setTimeout(()=>{if(this.sfx){this.osc(392,.48,'triangle',.12,310);this.osc(587.3,.5,'sine',.075,460)}},70)}},
  toggleMusic(){this.music=!this.music;if(this.music)this.start();else this.stop();$('musicToggle').textContent='🎵 الموسيقى: '+(this.music?'شغالة':'مطفية');$('musicToggle').setAttribute('aria-pressed',String(this.music))},
  toggleSfx(){this.sfx=!this.sfx;$('sfxToggle').textContent='🔊 المؤثرات: '+(this.sfx?'شغالة':'مطفية');$('sfxToggle').setAttribute('aria-pressed',String(this.sfx))}
@@ -253,10 +258,10 @@ function showHelp(){openUpdateDialog('المساعدة','اللعب المحلي
 function netStatus(t){$('netStatus').textContent=t}
 function appendChat(name,text,mine=false){const log=$('chatLog'),line=document.createElement('div');line.className='chat-line'+(mine?' me':'');const who=document.createElement('b');who.textContent=name+': ';line.append(who,document.createTextNode(String(text).slice(0,240)));log.appendChild(line);while(log.children.length>45)log.removeChild(log.firstChild);log.scrollTop=log.scrollHeight}
 function voiceUi(){const b=$('voice');b.textContent=voiceOn?(voiceMuted?'🎙️ فتح الميكروفون':'🔇 كتم الميكروفون'):'🎙️ شغل الصوت';$('voiceEnd').classList.toggle('hide',!voiceOn);b.disabled=mode===2&&!(conn&&conn.open)}
-function stopVoice(notify=true){if(notify)sendNet({type:'voice-stop'});if(mediaCall){const old=mediaCall;mediaCall=null;try{old.close()}catch{}}disconnectVoiceOutput();if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}voiceOn=false;voiceMuted=false;remoteVoiceReady=false;$('remoteAudio').srcObject=null;$('voiceStatus').textContent='الصوت اختيارياً، غير ملي تضغط على الميكروفون.';voiceUi()}
+function stopVoice(notify=true){if(notify)sendNet({type:'voice-stop'});if(mediaCall){const old=mediaCall;mediaCall=null;try{old.close()}catch(_error){}}disconnectVoiceOutput();if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}voiceOn=false;voiceMuted=false;remoteVoiceReady=false;$('remoteAudio').srcObject=null;$('voiceStatus').textContent='الصوت اختيارياً، غير ملي تضغط على الميكروفون.';voiceUi()}
 let voiceOutput = null, voiceUnlockStream = null;
 function disconnectVoiceOutput() {
-  if (voiceOutput) { try { voiceOutput.disconnect(); } catch {} voiceOutput = null; }
+  if (voiceOutput) { try { voiceOutput.disconnect(); } catch(_error){} voiceOutput = null; }
   if (voiceUnlockStream) { voiceUnlockStream.getTracks().forEach(t => t.stop()); voiceUnlockStream = null; }
 }
 function prepareVoiceOutput() {
@@ -281,7 +286,7 @@ function bindMedia(call) {
           if (!context) throw new Error('Audio unavailable');
           voiceOutput = context.createMediaStreamSource(stream); voiceOutput.connect(context.destination);
           $('voiceStatus').textContent = 'الصوت متصل.';
-        } catch { $('voiceStatus').textContent = 'تعذر تشغيل صوت المنافس على هاد الجهاز.'; }
+        } catch(_error){ $('voiceStatus').textContent = 'تعذر تشغيل صوت المنافس على هاد الجهاز.'; }
       });
   });
   call.on('close', () => {
@@ -294,7 +299,7 @@ function bindMedia(call) {
 
 function tryStartVoice(){if(onlineRole==='host'&&voiceOn&&remoteVoiceReady&&conn&&conn.open&&peer&&!mediaCall){$('voiceStatus').textContent='كنربطو الصوت...';bindMedia(peer.call(conn.peer,localStream))}}
 async function voiceAction(){if(!conn||!conn.open)return;prepareVoiceOutput();if(voiceOn){voiceMuted=!voiceMuted;localStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);$('voiceStatus').textContent=voiceMuted?'الميكروفون مكتوم، والصوت باقي خدام.':'الميكروفون خدام.';voiceUi();return}try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('unsupported');localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});voiceOn=true;voiceMuted=false;voiceUi();$('voiceStatus').textContent='كنستناو الطرف الآخر يشغل الصوت...';sendNet({type:'voice-ready'});tryStartVoice()}catch(e){localStream=null;$('voiceStatus').textContent=e&&e.name==='NotAllowedError'?'سمح باستعمال الميكروفون باش يخدم الصوت.':'ما قدرناش نوصلو للميكروفون على هاد الجهاز.'}}
-function closeNetwork(){if(netTimer)clearTimeout(netTimer);netTimer=null;drawWaiting=false;stopVoice(false);try{if(conn)conn.close();if(peer)peer.destroy()}catch{}conn=null;peer=null;onlineRole='';$('netPanel').classList.add('hide');$('chatArea').classList.add('hide')}
+function closeNetwork(){if(netTimer)clearTimeout(netTimer);netTimer=null;drawWaiting=false;stopVoice(false);try{if(conn)conn.close();if(peer)peer.destroy()}catch(_error){}conn=null;peer=null;onlineRole='';$('netPanel').classList.add('hide');$('chatArea').classList.add('hide')}
 function showGame(){ $('setup').classList.add('hide');$('game').classList.remove('hide');$('netPanel').classList.toggle('hide',mode!==2);$('chatArea').classList.toggle('hide',mode!==2) }
 function bindConnection(c){if(conn&&conn.open){c.close();return}conn=c;c.on('open',()=>{netStatus('اتصل اللاعب الآخر.');appendChat('النظام','اتصل اللاعب الآخر. تقدروا تهضرو هنا.');if(onlineRole==='host')sendNet({type:'sync',state:cur,last:lm,result:over,winner:res});render()});c.on('data',receiveNet);c.on('close',()=>{if(conn!==c)return;stopVoice(false);conn=null;drawWaiting=false;netStatus('انقطع الاتصال. تقدر تعاود تدخل بكود الغرفة.');render()});c.on('error',()=>netStatus('وقع مشكل فالاتصال. راجع كود الغرفة والإنترنت.'))}
 function shortRoomCode() {
@@ -489,7 +494,7 @@ $('more').onclick=()=>{const open=$('moreMenu').classList.toggle('hide')===false
 $('checkUpdates').onclick=()=>{$('moreMenu').classList.add('hide');checkUpdates(true)};$('helpButton').onclick=()=>{$('moreMenu').classList.add('hide');showHelp()};
 $('closeUpdate').onclick=()=>$('updateDialog').classList.add('hide');
 $('installUpdate').onclick=startUpdateDownload;
-$('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText($('roomCode').textContent);netStatus('تنسخ الكود. صيفطو لصاحبك.')}catch{netStatus('حدد الكود ونسخو يدوياً.')}};
+$('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText($('roomCode').textContent);netStatus('تنسخ الكود. صيفطو لصاحبك.')}catch(_error){netStatus('حدد الكود ونسخو يدوياً.')}};
 $('rematch').onclick=()=>sendNet({type:'rematch-request'});
 document.addEventListener('DOMContentLoaded',()=>{ $('versionNote').textContent='الإصدار '+APP_VERSION;setTimeout(()=>checkUpdates(false),900) });
 function ask(msg,opts){
@@ -515,12 +520,12 @@ $('un').onclick=()=>{
 (() => {
   const key = 'dark-chess-profile-v1';
   const $ = id => document.getElementById(id);
-  const freshId = () => 'dc-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+  const freshId = () => 'dc-' + (window.crypto && typeof window.crypto.randomUUID === 'function' && window.crypto.randomUUID() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
   let profile = { id: '', name: '', friends: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null');
     if (saved && typeof saved.name === 'string' && typeof saved.id === 'string' && Array.isArray(saved.friends)) profile = saved;
-  } catch {}
+  } catch(_error){}
   let presence = null, online = false;
   const links = new Map(), requests = new Map(), sent = new Set();
   const style = document.createElement('style');
@@ -558,7 +563,7 @@ $('un').onclick=()=>{
   const notice = document.createElement('div'); notice.id = 'profileNotice'; notice.className = 'hide';
   $('app').insertBefore(notice, $('setup'));
   const status = message => { $('profileStatus').textContent = message; };
-  const save = () => { try { localStorage.setItem(key, JSON.stringify(profile)); return true; } catch { status('التخزين المحلي غير متوفر فهاد المتصفح.'); return false; } };
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(profile)); return true; } catch(_error){ status('التخزين المحلي غير متوفر فهاد المتصفح.'); return false; } };
   const known = id => profile.friends.find(f => f.id === id);
   const cleanName = value => String(value || '').trim().slice(0, 24) || 'لاعب';
   const button = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; return b; };
@@ -579,7 +584,7 @@ $('un').onclick=()=>{
     for (const [id, name] of requests) entry(incoming, name, [
       button('قبول', async () => {
         try { await sendTo(id, { type: 'accept', name: profile.name }); if (!known(id)) profile.friends.push({ id, name }); requests.delete(id); save(); render(); status('تقبل الطلب.'); }
-        catch { status('الصديق ما بقاش متصل.'); }
+        catch(_error){ status('الصديق ما بقاش متصل.'); }
       }),
       button('رفض', () => { sendTo(id, { type: 'decline' }).catch(() => {}); requests.delete(id); render(); })
     ]);
@@ -622,7 +627,7 @@ $('un').onclick=()=>{
       let c = links.get(id);
       if (!c || !c.open) { c = presence.connect(id, { reliable: true }); bind(c); }
       if (c.open) { c.send(message); resolve(); return; }
-      const timer = setTimeout(() => { try { c.close(); } catch {} reject(new Error('timeout')); }, 12000);
+      const timer = setTimeout(() => { try { c.close(); } catch(_error){} reject(new Error('timeout')); }, 12000);
       c.on('open', () => { clearTimeout(timer); c.send(message); resolve(); });
       c.on('error', () => { clearTimeout(timer); reject(new Error('connection')); });
       c.on('close', () => { clearTimeout(timer); reject(new Error('closed')); });
@@ -630,7 +635,7 @@ $('un').onclick=()=>{
   }
   function stop() {
     online = false; links.clear(); requests.clear(); sent.clear();
-    if (presence) { const old = presence; presence = null; try { old.destroy(); } catch {} }
+    if (presence) { const old = presence; presence = null; try { old.destroy(); } catch(_error){} }
     render(); status('الأصدقاء أونلاين مطفيين.');
   }
   function connect() {
@@ -657,7 +662,7 @@ $('un').onclick=()=>{
         if (!room) throw new Error('room');
         await sendTo(id, { type: 'invite', room });
         netStatus('تصيفطات الدعوة للصديق. تسنى يدخل للغرفة.');
-      } catch { netStatus('ما قدرناش نصيفطو الدعوة. شارك كود الغرفة يدوياً.'); }
+      } catch(_error){ netStatus('ما قدرناش نصيفطو الدعوة. شارك كود الغرفة يدوياً.'); }
     }, 250);
   }
   open.onclick = () => { overlay.classList.remove('hide'); render(); $('profileName').focus(); };
@@ -671,7 +676,7 @@ $('un').onclick=()=>{
   $('profileCopy').onclick = async () => {
     if (!profile.id) { status('حفظ الاسم أولاً.'); return; }
     try { await navigator.clipboard.writeText(profile.id); status('تنسخ الكود.'); }
-    catch { status('حدد الكود ونسخو يدوياً.'); }
+    catch(_error){ status('حدد الكود ونسخو يدوياً.'); }
   };
   $('friendForm').onsubmit = async e => {
     e.preventDefault(); const id = $('friendCode').value.trim();
@@ -679,7 +684,7 @@ $('un').onclick=()=>{
     if (!/^dc-[a-zA-Z0-9_-]{6,75}$/.test(id) || id === profile.id) { status('دخل كود صديق صالح.'); return; }
     if (known(id)) { status('هاد الشخص راه فالأصدقاء.'); return; }
     try { sent.add(id); await sendTo(id, { type: 'request', name: profile.name }); status('تصيفط الطلب، تسنى القبول.'); $('friendCode').value = ''; }
-    catch { sent.delete(id); status('الصديق ما متصلش. خاصو يشعل الأصدقاء أونلاين.'); }
+    catch(_error){ sent.delete(id); status('الصديق ما متصلش. خاصو يشعل الأصدقاء أونلاين.'); }
   };
   window.addEventListener('pagehide', () => { if (presence) presence.destroy(); });
   render();
