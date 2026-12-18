@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>شطرنج الظلال</title>
+<style>
+:root{--bg:#171716;--fg:#eee8dc;--card:#24211e;--mut:#b9ad9e;--bd:#514638;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#262522;--fg:#f0eee9;--card:#312e2b;--mut:#aaa;--bd:#4a4640}}
+:root[data-theme="dark"]{--bg:#262522;--fg:#f0eee9;--card:#312e2b;--mut:#aaa;--bd:#4a4640}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#3d3a36,#1c1b19 70%) fixed,var(--bg);color:var(--fg);font-family:Cairo,Tajawal,system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:520px;padding:14px}
+h1{font-size:40px;margin:22px 0 20px;text-align:center;font-weight:800;letter-spacing:.5px;color:#e9d5af;text-shadow:0 2px 12px rgba(168,112,54,.24),0 2px 4px rgba(0,0,0,.6)}
+.card{background:linear-gradient(155deg,#292521,#211f1d 72%);border:1px solid var(--bd);border-radius:20px;padding:24px 22px;margin-bottom:14px;box-shadow:0 10px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.025)}
+.card>b{display:block;font-size:16px;margin-top:6px}
+#setup .row button{flex:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 18px}
+button{font:inherit;border:1.5px solid #6b5b49;background:rgba(255,255,255,.045);color:var(--fg);border-radius:13px;padding:12px 16px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .12s}
+button:hover{background:rgba(221,186,131,.12)}
+button.on{background:#a57642;color:#fff9ed;border-color:#c39257;font-weight:700;box-shadow:0 3px 12px rgba(117,77,36,.3)}
+button.go{background:linear-gradient(180deg,#c39359,#9d6838);color:#171411;border-color:#c39359;width:100%;font-size:20px;font-weight:800;margin-top:6px;padding:15px;box-shadow:0 7px 18px rgba(0,0,0,.32)}
+button.go:hover{background:linear-gradient(180deg,#d6aa73,#ad7744);transform:translateY(-2px)}
+button.go:active{transform:translateY(1px);box-shadow:0 3px 8px rgba(5,150,105,.5)}
+.rules{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.rules li{background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:999px;padding:5px 13px;font-size:13px}
+button:disabled{opacity:.45}
+#st{font-size:18px;font-weight:700;text-align:center;min-height:28px;margin-bottom:8px}
+#bd{direction:ltr;display:grid;grid-template-columns:repeat(8,1fr);width:100%;border-radius:8px;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.3);touch-action:manipulation;user-select:none}
+.sq{aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative;font-size:min(10.5vw,54px);line-height:1;cursor:pointer;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols","DejaVu Sans",serif}
+.l{background:#eeeed2}.d{background:#769656}
+.lm.l{background:#f6f669}.lm.d{background:#baca2b}
+.s.l,.s.d{background:#f7ec59}
+.ck{background:radial-gradient(circle,#ff5252 0,#e53935 45%,transparent 80%),inherit}
+.dt::after{content:"";position:absolute;width:32%;height:32%;border-radius:50%;background:rgba(0,0,0,.38)}
+.cp::after{content:"";position:absolute;inset:3%;border-radius:50%;border:5px solid rgba(0,0,0,.22)}
+.sq span{position:relative;z-index:1}
+.sq .w{color:#fff;text-shadow:0 0 1px #000,0 0 2px #000,0 0 2px #000,0 2px 3px rgba(0,0,0,.6)}
+.sq .b{color:#1b1b1b;text-shadow:0 1px 1px rgba(255,255,255,.35)}
+.small{font-size:13px;color:var(--mut);line-height:1.7}
+.hide{display:none!important}
+.frame{background:linear-gradient(135deg,#b3824e,#523c29 72%);padding:9px;border-radius:12px;box-shadow:0 8px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+#bd{border-radius:4px;box-shadow:0 0 0 2px rgba(0,0,0,.45)}
+#st{background:rgba(255,255,255,.07);border:1px solid var(--bd);border-radius:999px;padding:8px 14px}
+.sq svg{width:90%;height:90%;position:relative;z-index:1;filter:drop-shadow(0 2px 1px rgba(0,0,0,.45))}
+.co{position:absolute;z-index:0;font-size:12px;font-style:normal;font-weight:800;opacity:1}
+.l .co{color:#4a6630}.d .co{color:#fff}
+.pm{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:9}
+.pm .box{background:var(--card);padding:18px;border-radius:14px;text-align:center}
+.pm button{background:#eeeed2;padding:6px}.pm button svg{width:52px;height:52px;display:block}
+footer{text-align:center;margin:20px 0 10px;color:var(--mut);font-size:14px;letter-spacing:.3px}
+footer b{color:var(--fg)}
+.tdot{display:inline-block;width:16px;height:16px;border-radius:50%;margin-inline-end:8px;vertical-align:-2px}
+.tw{background:#fff;box-shadow:0 0 10px 3px rgba(255,255,255,.85)}
+.tb{background:#111;border:2px solid #aaa;box-shadow:0 0 8px 2px rgba(0,0,0,.8)}
+.lm{box-shadow:inset 0 0 0 3px rgba(255,200,0,.95)}
+.s{box-shadow:inset 0 0 0 3px #fff}
+#un:disabled{opacity:.35;border-style:dashed}
+#un:not(:disabled){border-color:#10b981;color:#6ee7b7}
+#re{background:#10b981;border-color:#10b981;color:#fff;font-weight:700}
+#rs{border-color:#e5534b;color:#ff8a80}
+#game .row button{padding:11px 13px;font-size:15px}
+.pm .dlg button{font-size:16px;line-height:1.4;background:rgba(255,255,255,.1);padding:12px 18px}
+.sq span{position:relative;z-index:1}
+.sq .w,.pm .w{color:#fff;text-shadow:0 0 1px #000,0 0 2px #000,0 0 2px #000,0 2px 3px rgba(0,0,0,.6)}
+.sq .b,.pm .b{color:#1b1b1b;text-shadow:0 1px 1px rgba(255,255,255,.35)}
+.pm button{font-size:44px;line-height:1;padding:6px 12px}
+
+/* Dark fantasy ambience and mobile controls */
+.audio-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0 12px}
+.audio-bar button{font-size:14px;padding:8px 13px}
+#netPanel{padding:14px 16px;text-align:center}
+#netStatus{font-size:14px;line-height:1.6;color:var(--mut);margin-top:5px}
+.roomline{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px;direction:ltr}
+#roomCode{font:700 17px ui-monospace,Consolas,monospace;letter-spacing:1px;color:#8cf0c9;overflow-wrap:anywhere}
+#rematch{margin-top:8px}
+.chat-area{text-align:start;margin-top:12px;border-top:1px solid rgba(205,174,131,.15);padding-top:12px}
+.chat-log{height:132px;overflow:auto;padding:9px 10px;border:1px solid #40372e;border-radius:12px;background:rgba(10,10,10,.28);font-size:13px;line-height:1.55}
+.chat-line{margin:0 0 6px;overflow-wrap:anywhere}.chat-line b{color:#dfbb86}.chat-line.me b{color:#a8d6bd}.chat-info{color:var(--mut);font-size:12px;text-align:center}
+#chatForm{display:flex;gap:7px;margin-top:8px}#chatInput{flex:1;min-width:0;font:inherit;padding:9px 11px;border-radius:11px;background:#191816;color:var(--fg);border:1px solid #5a4c3d}#chatInput:focus{outline:2px solid #b88951;outline-offset:1px}#chatSend{padding:8px 14px}
+.voice-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px}.voice-bar button{font-size:13px;padding:8px 11px}#voiceStatus{font-size:12px;color:var(--mut)}
+.capture-note{font-size:11px;color:#a99a87;margin-top:5px}
+.app-head{display:flex;align-items:center;justify-content:center;position:relative}.app-head h1{flex:1;margin:20px 36px 18px 0;font-size:clamp(26px,8vw,40px)}.more-btn{padding:5px 12px;font-size:25px;line-height:1;min-width:42px;border-radius:12px;color:#e5d2b1}.more-menu{position:absolute;z-index:8;top:68px;left:18px;width:min(250px,80vw);padding:8px;border:1px solid #5a4a37;border-radius:14px;background:#24211e;box-shadow:0 12px 30px #0009}.more-menu button{width:100%;text-align:right;padding:10px 12px;border:0}.version-note{display:block;padding:7px 12px;color:var(--mut);font-size:12px;border-top:1px solid #514638;margin-top:4px}
+.update-box{max-width:380px;width:min(90vw,380px)}.update-box h2{margin:4px 0 8px;color:#e9d5af}.update-box p{line-height:1.6}.update-box button{margin:4px}
+.sq{overflow:visible}
+.particle{position:absolute;z-index:4;left:50%;top:50%;width:6px;height:6px;border-radius:50%;pointer-events:none;background:var(--spark,#f2c66d);box-shadow:0 0 7px var(--spark,#f2c66d);animation:sparkFly .58s ease-out forwards}
+.sq.strike{animation:pieceStrike .24s ease-out}
+@keyframes sparkFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1}100%{opacity:0;transform:translate3d(var(--dx),var(--dy),0) scale(.15)}}
+@keyframes pieceStrike{0%{filter:brightness(1.7);transform:scale(1.08)}100%{filter:none;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.particle,.sq.strike{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<div class="app-head"><h1>♞ شطرنج الظلال</h1><button id="more" class="more-btn" aria-label="القائمة" aria-expanded="false">⋮</button></div>
+<div id="moreMenu" class="more-menu hide"><button id="checkUpdates">⟳ تحقق من التحديثات</button><button id="helpButton">؟ المساعدة</button><span class="version-note" id="versionNote">الإصدار 1.1.0</span></div>
+<div id="updateDialog" class="pm hide"><div class="box dlg update-box"><h2 id="updateTitle">التحديثات</h2><p id="updateText"></p><div><button id="installUpdate" class="hide">فتح صفحة التحديث</button><button id="closeUpdate">حسناً</button></div></div></div>
+<div id="setup" class="card">
+<b>مع شكون؟</b>
+<div class="row" id="mb"><button data-v="0" class="on">مع صاحبي (نفس الهاتف)</button><button data-v="1">ضد الكمبيوتر</button><button data-v="2">أونلاين 🌐</button></div>
+<div id="bo" class="hide">
+<b>المستوى</b>
+<div class="row" id="db"><button data-v="0">سهل</button><button data-v="1" class="on">متوسط</button><button data-v="2">صعب</button></div>
+<b>اللون ديالك</b>
+<div class="row" id="cb"><button data-v="w" class="on">الأبيض</button><button data-v="b">الأسود</button></div>
+</div>
+<div id="online" class="hide">
+<b>لعب مع شخص بعيد</b>
+<div class="small">أنشئ غرفة وشارك الكود، أو دخل كود صاحبك. خاص بجوجكم الإنترنت.</div>
+<div class="row"><button id="host" style="flex:1">إنشاء غرفة</button></div>
+<div class="row"><input id="joinCode" type="text" maxlength="80" autocomplete="off" placeholder="كود الغرفة" aria-label="كود الغرفة" style="flex:1;min-width:140px;font:inherit;padding:11px;border-radius:12px;background:#24211f;color:var(--fg);border:1px solid #6f6a61"><button id="join">دخول</button></div>
+<div id="onlineStatus" class="small" aria-live="polite"></div>
+</div>
+<button class="go" id="go">▶ ابدأ اللعب</button>
+<div class="small" style="margin-top:20px"><b>القواعد المدعومة</b></div>
+<ul class="rules"><li>التبييت</li><li>الأنباساون</li><li>ترقية البيدق</li><li>كش مات</li><li>التعادل</li></ul>
+</div>
+<div id="game" class="hide">
+<div id="st"></div>
+<div id="netPanel" class="card hide"><b>اللعب أونلاين</b><div id="netStatus" aria-live="polite"></div><div id="inviteLine" class="roomline hide"><span id="roomCode"></span><button id="copyRoom">نسخ الكود</button></div><button id="rematch" class="hide">🔁 اطلب لعبة جديدة</button></div>
+<div id="pm" class="pm hide"></div>
+<div class="frame"><div id="bd"></div></div>
+<div class="row" style="justify-content:center;margin-top:12px"><button id="un">↩ رجوع</button><button id="dr">🤝 تعادل</button><button id="rs">🏳️ استسلام</button><button id="fs">⛶</button><button id="re">لعبة جديدة</button></div>
+<div class="audio-bar"><button id="musicToggle" aria-pressed="true">🎵 الموسيقى: شغالة</button><button id="sfxToggle" aria-pressed="true">🔊 المؤثرات: شغالة</button></div>
+<div id="chatArea" class="chat-area hide"><b>الدردشة مع اللاعب</b><div id="chatLog" class="chat-log" role="log" aria-live="polite"><div class="chat-info">تبدأ الدردشة منين يتصل صاحبك.</div></div><form id="chatForm"><input id="chatInput" maxlength="240" autocomplete="off" placeholder="كتب رسالة قصيرة..." aria-label="رسالة"><button id="chatSend" type="submit">إرسال</button></form><div class="voice-bar"><button id="voice" type="button" disabled>🎙️ شغل الصوت</button><button id="hearAudio" type="button" class="hide">🔊 شغل صوت المنافس</button><button id="voiceEnd" type="button" class="hide">إنهاء الصوت</button><span id="voiceStatus">الصوت اختيارياً، غير ملي تضغط على الميكروفون.</span></div><div class="capture-note">ما كيتشعلش الميكروفون حتى تضغط على الزر وتسمح به.</div><audio id="remoteAudio" autoplay playsinline></audio></div>
+</div>
+</div>
+<script src="app-config.js"></script>
+<script src="peerjs.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+$('app').insertAdjacentHTML('beforeend','<footer>تصميم: <b>عبد الرحمن معزوز</b></footer>');
+const PS={
+p:'<circle cx="22.5" cy="14" r="5.5"/><path d="M16 34c0-7 3-9 4.5-13h4c1.5 4 4.5 6 4.5 13z"/>',
+r:'<path d="M12 34v-6l3-3v-8h-3V9h5v3h3.5V9h4v3H28V9h5v8h-3v8l3 3v6z"/>',
+n:'<path d="M12 34c0-9 4-10 6.5-17-3 1-4 3-6 4.5L9 19c3-5 7-12 14-12 8 0 13 6 13 15v12z"/><circle cx="20" cy="15" r="1.7" fill="currentColor" stroke="none"/>',
+b:'<circle cx="22.5" cy="9" r="3"/><path d="M22.5 12c-6 4-9 9-9 14 0 3 2 6 4 8h10c2-2 4-5 4-8 0-5-3-10-9-14z"/><path d="M19.5 22h6M22.5 19v6" stroke="currentColor" fill="none"/>',
+q:'<path d="M10 34L8 16l8 8 6.5-14 6.5 14 8-8-2 18z"/><circle cx="8" cy="14" r="2.3"/><circle cx="22.5" cy="8" r="2.3"/><circle cx="37" cy="14" r="2.3"/>',
+k:'<path d="M22.5 3.5v9M18 8h9" fill="none" stroke-width="2.4"/><path d="M12 34c-4-9 1-18 10.5-18S35 25 33 34z"/>'};
+const G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const pc=p=>{const w=p<'a';return `<span class="${w?'w':'b'}">${G[p.toLowerCase()]}\uFE0E</span>`};
+const pcOld=p=>{const w=p<'a';return `<svg viewBox="0 0 45 45" fill="${w?'#f6f6f6':'#2b2b2b'}" stroke="${w?'#1a1a1a':'#000'}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" style="color:${w?'#1a1a1a':'#ececec'}">${PS[p.toLowerCase()]}<rect x="9.5" y="34" width="26" height="4.5" rx="2"/></svg>`};
+const V={p:100,n:320,b:330,r:500,q:900,k:0};
+const KN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],KG=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+let H,cur,lm,mode=0,diff=1,me='w',sel=-1,L=[],over=null,busy=0,res=null,botTimer=null;
+const fx={ctx:null,music:true,sfx:true,loop:null,drone:[],beat:0,
+ ensure(){if(!this.ctx){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;this.ctx=new A()}if(this.ctx.state==='suspended')this.ctx.resume();return this.ctx},
+ osc(freq,dur,type='sine',vol=.1,endFreq=null,filter=null){const c=this.ensure();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(freq,c.currentTime);if(endFreq)o.frequency.exponentialRampToValueAtTime(Math.max(1,endFreq),c.currentTime+dur);if(filter){const f=c.createBiquadFilter();f.type=filter.type;f.frequency.value=filter.freq;o.connect(f);f.connect(g)}else o.connect(g);g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),c.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+dur);g.connect(c.destination);o.start();o.stop(c.currentTime+dur+.03)},
+ noise(dur,vol,filterType='lowpass',freq=1100){const c=this.ensure();if(!c)return;const n=Math.max(1,Math.ceil(c.sampleRate*dur)),buf=c.createBuffer(1,n,c.sampleRate),a=buf.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const src=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();src.buffer=buf;f.type=filterType;f.frequency.value=freq;g.gain.setValueAtTime(vol,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+dur);src.connect(f);f.connect(g);g.connect(c.destination);src.start();src.stop(c.currentTime+dur)},
+ start(){this.ensure();if(!this.music||!this.ctx||this.loop)return;const c=this.ctx;for(const [f,v] of [[55,.025],[82.41,.012]]){const o=c.createOscillator(),g=c.createGain(),lp=c.createBiquadFilter();o.type='triangle';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=145;g.gain.value=v;o.connect(lp);lp.connect(g);g.connect(c.destination);o.start();this.drone.push(o)}const notes=[110,116.54,98,87.31,130.81,98];const phrase=()=>{if(!this.music)return;const f=notes[this.beat++%notes.length];this.osc(f,1.9,'triangle',.035);if(this.beat%3===0){this.osc(92,.36,'sine',.055,38);this.noise(.12,.025,'lowpass',420)}};phrase();this.loop=setInterval(phrase,2800)},
+ stop(){if(this.loop){clearInterval(this.loop);this.loop=null}for(const o of this.drone){try{o.stop()}catch{}}this.drone=[]},
+ move(capture,check){if(!this.sfx)return;this.ensure();if(capture){this.osc(125,.42,'sine',.28,43);this.noise(.2,.19,'lowpass',760);this.osc(680,.11,'triangle',.07,240)}else{this.osc(185,.12,'triangle',.095,112);this.noise(.055,.095,'bandpass',1550)}if(check){setTimeout(()=>{if(this.sfx){this.osc(392,.48,'triangle',.12,310);this.osc(587.3,.5,'sine',.075,460)}},70)}},
+ toggleMusic(){this.music=!this.music;if(this.music)this.start();else this.stop();$('musicToggle').textContent='🎵 الموسيقى: '+(this.music?'شغالة':'مطفية');$('musicToggle').setAttribute('aria-pressed',String(this.music))},
+ toggleSfx(){this.sfx=!this.sfx;$('sfxToggle').textContent='🔊 المؤثرات: '+(this.sfx?'شغالة':'مطفية');$('sfxToggle').setAttribute('aria-pressed',String(this.sfx))}
+};
+let peer=null,conn=null,onlineRole='',netTimer=null,drawWaiting=false,localStream=null,mediaCall=null,voiceOn=false,voiceMuted=false,remoteVoiceReady=false;
+const APP_VERSION=(window.CHESS_CONFIG&&window.CHESS_CONFIG.version)||'1.0.0';
+function openUpdateDialog(title,message,assetUrl='',pageUrl=''){ $('updateTitle').textContent=title;$('updateText').textContent=message;const b=$('installUpdate');b.classList.toggle('hide',!assetUrl&&!pageUrl);b.dataset.asset=assetUrl;b.dataset.page=pageUrl;$('updateDialog').classList.remove('hide') }
+function versionCompare(a,b){const x=String(a).replace(/^v/i,'').split(/[.+-]/).map(n=>parseInt(n,10)||0),y=String(b).replace(/^v/i,'').split(/[.+-]/).map(n=>parseInt(n,10)||0);for(let i=0;i<Math.max(x.length,y.length);i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0}
+async function checkUpdates(manual=false){const repo=window.CHESS_CONFIG&&window.CHESS_CONFIG.githubRepo;if(!repo||!/^[\w.-]+\/[\w.-]+$/.test(repo)){if(manual)openUpdateDialog('التحديثات','خدمة التحديثات كتحتاج رابط مستودع GitHub فإعدادات اللعبة.');return}if(manual)openUpdateDialog('كنقلب على تحديثات...','لحظة من فضلك.');try{const r=await fetch('https://api.github.com/repos/'+repo+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub '+r.status);const d=await r.json(),tag=String(d.tag_name||'').replace(/^v/i,'');if(versionCompare(tag,APP_VERSION)<=0){if(manual)openUpdateDialog('اللعبة محدثة','عندك آخر إصدار ('+APP_VERSION+').');return}const apk=(d.assets||[]).find(a=>/\.apk$/i.test(a.name));openUpdateDialog('كاين تحديث جديد','الإصدار '+tag+' متوفر.'+(d.body?' '+String(d.body).slice(0,260):''),apk?apk.browser_download_url:'',d.html_url||'')}catch(e){if(manual)openUpdateDialog('تعذر التحقق','تأكد من الإنترنت ورابط GitHub، ثم عاود المحاولة.')}}
+window.updateStatus=function(message){openUpdateDialog('تثبيت التحديث',message||'تبع خطوات Android لإكمال التثبيت.')};
+function showHelp(){openUpdateDialog('المساعدة','اللعب المحلي ما يحتاجش إنترنت. للعب أونلاين، واحد ينشئ غرفة ويشارك الكود. الشات والصوت يشتغلو بعد الاتصال، والميكروفون اختياري. التحديثات كتحتاج إنترنت.');}
+function netStatus(t){$('netStatus').textContent=t}
+function appendChat(name,text,mine=false){const log=$('chatLog'),line=document.createElement('div');line.className='chat-line'+(mine?' me':'');const who=document.createElement('b');who.textContent=name+': ';line.append(who,document.createTextNode(String(text).slice(0,240)));log.appendChild(line);while(log.children.length>45)log.removeChild(log.firstChild);log.scrollTop=log.scrollHeight}
+function voiceUi(){const b=$('voice');b.textContent=voiceOn?(voiceMuted?'🎙️ فتح الميكروفون':'🔇 كتم الميكروفون'):'🎙️ شغل الصوت';$('voiceEnd').classList.toggle('hide',!voiceOn);b.disabled=mode===2&&!(conn&&conn.open)}
+function stopVoice(notify=true){if(notify)sendNet({type:'voice-stop'});if(mediaCall){const old=mediaCall;mediaCall=null;try{old.close()}catch{}}if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}voiceOn=false;voiceMuted=false;remoteVoiceReady=false;$('remoteAudio').srcObject=null;$('hearAudio').classList.add('hide');$('voiceStatus').textContent='الصوت اختيارياً، غير ملي تضغط على الميكروفون.';voiceUi()}
+function bindMedia(call){mediaCall=call;call.on('stream',stream=>{const a=$('remoteAudio');a.srcObject=stream;a.play().then(()=>{$('voiceStatus').textContent='الصوت متصل.'}).catch(()=>{$('hearAudio').classList.remove('hide');$('voiceStatus').textContent='ضغط على تشغيل صوت المنافس.'})});call.on('close',()=>{if(mediaCall===call)mediaCall=null;$('remoteAudio').srcObject=null;$('hearAudio').classList.add('hide');if(voiceOn)$('voiceStatus').textContent='تقطع الصوت؛ تقدر تعاود تشغيله.'});call.on('error',()=>{$('voiceStatus').textContent='تعذر اتصال الصوت. جرب من جديد.'})}
+function tryStartVoice(){if(onlineRole==='host'&&voiceOn&&remoteVoiceReady&&conn&&conn.open&&peer&&!mediaCall){$('voiceStatus').textContent='كنربطو الصوت...';bindMedia(peer.call(conn.peer,localStream))}}
+async function voiceAction(){if(!conn||!conn.open)return;if(voiceOn){voiceMuted=!voiceMuted;localStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);$('voiceStatus').textContent=voiceMuted?'الميكروفون مكتوم، والصوت باقي خدام.':'الميكروفون خدام.';voiceUi();return}try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('unsupported');localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});voiceOn=true;voiceMuted=false;voiceUi();$('voiceStatus').textContent='كنستناو الطرف الآخر يشغل الصوت...';sendNet({type:'voice-ready'});tryStartVoice()}catch(e){localStream=null;$('voiceStatus').textContent=e&&e.name==='NotAllowedError'?'سمح باستعمال الميكروفون باش يخدم الصوت.':'ما قدرناش نوصلو للميكروفون على هاد الجهاز.'}}
+function closeNetwork(){if(netTimer)clearTimeout(netTimer);netTimer=null;drawWaiting=false;stopVoice(false);try{if(conn)conn.close();if(peer)peer.destroy()}catch{}conn=null;peer=null;onlineRole='';$('netPanel').classList.add('hide');$('chatArea').classList.add('hide')}
+function showGame(){ $('setup').classList.add('hide');$('game').classList.remove('hide');$('netPanel').classList.toggle('hide',mode!==2);$('chatArea').classList.toggle('hide',mode!==2) }
+function bindConnection(c){if(conn&&conn.open){c.close();return}conn=c;c.on('open',()=>{netStatus('اتصل اللاعب الآخر.');appendChat('النظام','اتصل اللاعب الآخر. تقدروا تهضرو هنا.');if(onlineRole==='host')sendNet({type:'sync',state:cur,last:lm,result:over,winner:res});render()});c.on('data',receiveNet);c.on('close',()=>{if(conn!==c)return;stopVoice(false);conn=null;drawWaiting=false;netStatus('انقطع الاتصال. تقدر تعاود تدخل بكود الغرفة.');render()});c.on('error',()=>netStatus('وقع مشكل فالاتصال. راجع كود الغرفة والإنترنت.'))}
+function beginOnline(role){
+ if(typeof Peer==='undefined'){ $('onlineStatus').textContent='مكتبة الاتصال ما تحملاتش. خاص الإنترنت وإعادة فتح اللعبة.';return }
+ closeNetwork();$('inviteLine').classList.add('hide');mode=2;onlineRole=role;me=role==='host'?'w':'b';fx.start();$('onlineStatus').textContent='كنوجد الاتصال...';
+ peer=new Peer(undefined,{debug:0});
+ peer.on('call',call=>{if(onlineRole==='join'&&voiceOn&&localStream){call.answer(localStream);bindMedia(call)}else call.close()});
+ peer.on('open',id=>{if(role==='host'){
+   $('inviteLine').classList.remove('hide');$('roomCode').textContent=id;netStatus('شارك هاد الكود مع صاحبك، وتسنى حتى يتصل. أنت تلعب بالأبيض.');
+   peer.on('connection',bindConnection);start();
+  }else{
+   const room=$('joinCode').value.trim();if(!room){$('onlineStatus').textContent='دخل كود الغرفة أولاً.';closeNetwork();return}
+   netStatus('كنحاول نتصل بالغرفة...');bindConnection(peer.connect(room,{reliable:true}));start();
+   netTimer=setTimeout(()=>{if(!conn||!conn.open)netStatus('ما قدرناش نوصلو. تأكد من الكود والإنترنت.');},12000)
+  }});
+ peer.on('error',e=>{const msg=e&&e.type==='peer-unavailable'?'الغرفة ما تلقاتش. راجع الكود.':'تعذر الاتصال بخدمة الغرف. راجع الإنترنت وحاول ثانية.';$('onlineStatus').textContent=msg;netStatus(msg)});
+}
+function sendNet(o){if(conn&&conn.open)conn.send(o)}
+function receiveNet(d){if(!d||!d.type)return;
+ if(d.type==='sync'&&onlineRole==='join'&&d.state&&Array.isArray(d.state.b)&&d.state.b.length===64){cur=d.state;lm=d.last||null;H=[];sel=-1;next();if(d.result){over=d.result;res=d.winner;render()}return}
+ if(d.type==='move'){if(over||cur.turn===me)return;const a=L.filter(x=>x.f===d.f&&x.t===d.t);const m=d.promo?a.find(x=>x.pr===d.promo):a[0];if(m)play(m,true);return}
+ if(d.type==='chat'){appendChat('اللاعب',String(d.text||'').slice(0,240));return}
+ if(d.type==='voice-ready'){remoteVoiceReady=true;tryStartVoice();if(onlineRole==='join'&&voiceOn)$('voiceStatus').textContent='كنستناو اتصال الصوت...';return}
+ if(d.type==='voice-stop'){stopVoice(false);return}
+ if(d.type==='resign'){if(over)return;res=me;over='resign';render();return}
+ if(d.type==='draw-offer'){ask('المنافس عرض التعادل 🤝',[['نعم، أقبل',()=>{sendNet({type:'draw-accept'});over='draw';render()}],['لا، أرفض',()=>sendNet({type:'draw-reject'})]]);return}
+ if(d.type==='draw-accept'){over='draw';render();return}
+ if(d.type==='draw-reject'){drawWaiting=false;render();ask('المنافس رفض التعادل',[['حسناً']]);return}
+ if(d.type==='rematch-request'){ask('المنافس باغي لعبة جديدة',[['نعم، نلعبو',()=>{sendNet({type:'rematch-accept'});start()}],['لا، شكراً']]);return}
+ if(d.type==='rematch-accept'){start();return}
+}
+function init(){
+ const b=[];"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR".replace(/\//g,'').split('').forEach(ch=>{if(/\d/.test(ch))for(let i=0;i<+ch;i++)b.push(null);else b.push(ch)});
+ return{b,turn:'w',cast:{K:1,Q:1,k:1,q:1},ep:-1};
+}
+function atk(b,sq,by){
+ const r=sq>>3,c=sq&7,w=by=='w',pr=w?r+1:r-1;
+ if(pr>=0&&pr<8)for(const dc of[-1,1]){const cc=c+dc;if(cc>=0&&cc<8&&b[pr*8+cc]==(w?'P':'p'))return 1}
+ for(const[dr,dc]of KN){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<8&&cc>=0&&cc<8&&b[rr*8+cc]==(w?'N':'n'))return 1}
+ for(const[dr,dc]of KG){let rr=r+dr,cc=c+dc,first=1;
+  while(rr>=0&&rr<8&&cc>=0&&cc<8){const x=b[rr*8+cc];
+   if(x){if((x<'a')==w){const t=x.toLowerCase();if(t=='q'||(dr&&dc?t=='b':t=='r')||(first&&t=='k'))return 1}break}
+   rr+=dr;cc+=dc;first=0}}
+ return 0}
+function gen(s){
+ const b=s.b,w=s.turn=='w',m=[],en=w?'b':'w',ok=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+ for(let i=0;i<64;i++){
+  const p=b[i];if(!p||(p<'a')!=w)continue;
+  const r=i>>3,c=i&7,t=p.toLowerCase();
+  const add=(to,x)=>{if(t=='p'&&(to>>3)==(w?0:7))for(const q of'qrbn')m.push({f:i,t:to,pr:q,...x});else m.push({f:i,t:to,...x})};
+  if(t=='p'){
+   const d=w?-1:1,r1=r+d;
+   if(ok(r1,c)&&!b[r1*8+c]){add(r1*8+c);if(r==(w?6:1)&&!b[(r+2*d)*8+c])add((r+2*d)*8+c,{dp:1})}
+   for(const dc of[-1,1]){const cc=c+dc;if(!ok(r1,cc))continue;const to=r1*8+cc,x=b[to];
+    if(x&&(x<'a')!=w)add(to);else if(to==s.ep)add(to,{ep:1})}
+  }else if(t=='n'||t=='k'){
+   for(const[dr,dc]of t=='n'?KN:KG){const rr=r+dr,cc=c+dc;if(!ok(rr,cc))continue;const x=b[rr*8+cc];if(!x||(x<'a')!=w)add(rr*8+cc)}
+   if(t=='k'){const h=w?60:4;
+    if(i==h&&!atk(b,h,en)){
+     if((w?s.cast.K:s.cast.k)&&!b[h+1]&&!b[h+2]&&!atk(b,h+1,en)&&!atk(b,h+2,en))add(h+2,{ca:1});
+     if((w?s.cast.Q:s.cast.q)&&!b[h-1]&&!b[h-2]&&!b[h-3]&&!atk(b,h-1,en)&&!atk(b,h-2,en))add(h-2,{ca:1});
+    }}
+  }else{
+   for(const[dr,dc]of KG){
+    if((t=='b'&&!(dr&&dc))||(t=='r'&&dr&&dc))continue;
+    let rr=r+dr,cc=c+dc;
+    while(ok(rr,cc)){const x=b[rr*8+cc];if(!x)add(rr*8+cc);else{if((x<'a')!=w)add(rr*8+cc);break}rr+=dr;cc+=dc}
+   }}
+ }
+ return m}
+function mk(s,m){
+ const b=s.b.slice(),p=b[m.f],w=s.turn=='w',cast={...s.cast};let ep=-1;
+ b[m.t]=m.pr?(w?m.pr.toUpperCase():m.pr):p;b[m.f]=null;
+ if(m.ep)b[m.t+(w?8:-8)]=null;
+ if(m.ca){const a=m.t>m.f;const rf=a?m.f+3:m.f-4,rt=a?m.f+1:m.f-1;b[rt]=b[rf];b[rf]=null}
+ if(m.dp)ep=(m.f+m.t)/2;
+ if(p=='K'){cast.K=0;cast.Q=0}if(p=='k'){cast.k=0;cast.q=0}
+ for(const q of[m.f,m.t]){if(q==63)cast.K=0;if(q==56)cast.Q=0;if(q==7)cast.k=0;if(q==0)cast.q=0}
+ return{b,turn:w?'b':'w',cast,ep}}
+const ks=(b,w)=>b.indexOf(w?'K':'k');
+function legal(s){const w=s.turn=='w';return gen(s).filter(m=>{const n=mk(s,m);return !atk(n.b,ks(n.b,w),w?'b':'w')})}
+function chk(s){const w=s.turn=='w';return atk(s.b,ks(s.b,w),w?'b':'w')}
+function ev(s){
+ let v=0;
+ for(let i=0;i<64;i++){const p=s.b[i];if(!p)continue;
+  const t=p.toLowerCase(),w=p<'a',r=i>>3,c=i&7;
+  let x=V[t];
+  if(t=='p')x+=(w?6-r:r-1)*8+(Math.abs(c-3.5)<1.6?6:0);
+  else if(t!='k')x+=Math.round(12-3*(Math.abs(r-3.5)+Math.abs(c-3.5)));
+  v+=w?x:-x}
+ return s.turn=='w'?v:-v}
+const sc=(s,m)=>(s.b[m.t]?V[s.b[m.t].toLowerCase()]*10-V[s.b[m.f].toLowerCase()]:0)+(m.pr?800:0);
+function nm(s,d,a,B,ply){
+ if(!d)return ev(s);
+ const M=legal(s);
+ if(!M.length)return chk(s)?-1e5+ply:0;
+ M.sort((x,y)=>sc(s,y)-sc(s,x));
+ for(const m of M){const v=-nm(mk(s,m),d-1,-B,-a,ply+1);if(v>=B)return B;if(v>a)a=v}
+ return a}
+function bot(){
+ const M=legal(cur);if(!M.length)return null;
+ if(diff==0&&Math.random()<.45)return M[Math.floor(Math.random()*M.length)];
+ const d=[1,2,3][diff],nz=[60,10,2][diff];let best=null,bv=-1e9;
+ for(const m of M){const v=-nm(mk(cur,m),d-1,-1e9,1e9,1)+Math.random()*nz;if(v>bv){bv=v;best=m}}
+ return best}
+function next(){
+ L=legal(cur);over=null;
+ const np=cur.b.filter(x=>x&&x.toLowerCase()!='k');
+ if(!L.length)over=chk(cur)?'mate':'stale';else if(!np.length||(np.length==1&&'nb'.includes(np[0].toLowerCase())))over='stale';
+ render();
+ if(chk(cur)&&fx.sfx)fx.osc(349,.2,'sine',.07,294);
+ if(!over&&mode==1&&cur.turn!=me){busy=1;render();botTimer=setTimeout(()=>{botTimer=null;const m=bot();busy=0;if(m)play(m)},350)}
+}
+function promo(m){
+ const w=cur.turn=='w';
+ $('pm').innerHTML='<div class="box"><b>اختار القطعة</b><div class="row" style="direction:ltr;justify-content:center">'+m.map((x,j)=>`<button data-j="${j}">${pc(w?x.pr.toUpperCase():x.pr)}</button>`).join('')+'</div></div>';
+ $('pm').classList.remove('hide');
+ $('pm').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('pm').classList.add('hide');play(m[+b.dataset.j])};
+}
+function burst(i,capture){const q=document.querySelector('.sq[data-i="'+i+'"]');if(!q)return;q.classList.add('strike');setTimeout(()=>q.classList.remove('strike'),260);const colors=capture?['#ff6b4a','#f6c35b','#f4eee6']:['#f4d58a','#fff0b8','#a8e8cc'];for(let j=0;j<12;j++){const p=document.createElement('i');p.className='particle';p.style.setProperty('--dx',(Math.random()*90-45)+'px');p.style.setProperty('--dy',(Math.random()*90-45)+'px');p.style.setProperty('--spark',colors[j%colors.length]);p.style.animationDelay=(Math.random()*.08)+'s';q.appendChild(p);setTimeout(()=>p.remove(),720)}}
+function play(m,fromRemote=false){const captured=!!(cur.b[m.t]||m.ep);if(mode===2&&!fromRemote)sendNet({type:'move',f:m.f,t:m.t,promo:m.pr||''});if(fx.sfx)fx.move(captured,false);H.push({s:cur,lm});cur=mk(cur,m);lm=m;sel=-1;next();burst(m.t,captured)}
+function click(i){
+ if(over||busy||(mode==1&&cur.turn!=me)||(mode==2&&(cur.turn!=me||!conn||!conn.open)))return;
+ if(sel>=0){const m=L.filter(x=>x.f==sel&&x.t==i);if(m.length){if(m.length>1)promo(m);else play(m[0]);return}}
+ const p=cur.b[i];
+ sel=(p&&(p<'a')==(cur.turn=='w'))?i:-1;
+ render()}
+function render(){
+ const f=mode==1&&me=='b',K=chk(cur)?ks(cur.b,cur.turn=='w'):-1;let h='';
+ for(let n=0;n<64;n++){
+  const i=f?63-n:n,r=i>>3,c=i&7,p=cur.b[i];
+  const tg=sel>=0&&L.some(x=>x.f==sel&&x.t==i);
+  h+=`<div class="sq ${(r+c)%2?'d':'l'}${i==sel?' s':''}${lm&&(i==lm.f||i==lm.t)?' lm':''}${i==K?' ck':''}${tg?(p?' cp':' dt'):''}" data-i="${i}">${n%8==0?`<i class="co" style="top:2px;left:3px">${8-r}</i>`:''}${n>55?`<i class="co" style="bottom:1px;right:3px">${'abcdefgh'[c]}</i>`:''}${p?pc(p):''}</div>`}
+ $('bd').innerHTML=h;
+ const t=cur.turn=='w'?'الأبيض':'الأسود';
+ $('st').innerHTML=(over?'':`<span class="tdot ${cur.turn=='w'?'tw':'tb'}"></span>`)+(over=='mate'?`كش مات! 🏆 فاز ${cur.turn=='w'?'الأسود':'الأبيض'}`:over=='resign'?`استسلم ${res=='w'?'الأسود':'الأبيض'} — فاز ${res=='w'?'الأبيض':'الأسود'} 🏆`:over=='draw'?'تعادل بالاتفاق 🤝':over=='stale'?'تعادل (بات) 🤝':busy?'الكمبيوتر كيفكر...':`دور ${t}${K>=0?' — كش!':''}`);
+ const connected=mode!==2||!!(conn&&conn.open);$('un').disabled=busy||!H.length||mode===2;$('rs').disabled=$('dr').disabled=!!over||!!busy||drawWaiting||!connected;$('chatInput').disabled=$('chatSend').disabled=!connected;voiceUi();
+ $('rematch').classList.toggle('hide',!(mode===2&&!!over));
+}
+function start(){
+ if(botTimer){clearTimeout(botTimer);botTimer=null}
+ if(mode!==2)closeNetwork();
+ cur=init();H=[];lm=null;res=null;sel=-1;busy=0;drawWaiting=false;
+ showGame();next();fx.start()}
+function pick(id,fn){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;fn(b.dataset.v);[...$(id).children].forEach(x=>x.classList.toggle('on',x===b))}}
+pick('mb',v=>{if(peer)closeNetwork();mode=+v;$('bo').classList.toggle('hide',mode!==1);$('online').classList.toggle('hide',mode!==2);$('go').classList.toggle('hide',mode===2);$('onlineStatus').textContent=''});
+pick('db',v=>diff=+v);
+pick('cb',v=>me=v);
+$('go').onclick=start;
+$('host').onclick=()=>beginOnline('host');$('join').onclick=()=>beginOnline('join');
+$('musicToggle').onclick=()=>fx.toggleMusic();$('sfxToggle').onclick=()=>fx.toggleSfx();
+$('chatForm').onsubmit=e=>{e.preventDefault();const text=$('chatInput').value.trim();if(!text||!conn||!conn.open)return;appendChat('أنت',text,true);sendNet({type:'chat',text:text.slice(0,240)});$('chatInput').value=''};
+$('voice').onclick=voiceAction;$('voiceEnd').onclick=()=>stopVoice(true);
+$('hearAudio').onclick=()=>$('remoteAudio').play().then(()=>{$('hearAudio').classList.add('hide');$('voiceStatus').textContent='الصوت متصل.'}).catch(()=>{$('voiceStatus').textContent='تعذر تشغيل الصوت.'});
+$('more').onclick=()=>{const open=$('moreMenu').classList.toggle('hide')===false;$('more').setAttribute('aria-expanded',String(open))};
+$('checkUpdates').onclick=()=>{$('moreMenu').classList.add('hide');checkUpdates(true)};$('helpButton').onclick=()=>{$('moreMenu').classList.add('hide');showHelp()};
+$('closeUpdate').onclick=()=>$('updateDialog').classList.add('hide');$('installUpdate').onclick=()=>{const url=$('installUpdate').dataset.page||$('installUpdate').dataset.asset;if(!url)return;if(/^https:\/\/github\.com\//i.test(url))location.href=url;else openUpdateDialog('رابط غير صالح','التحديثات كتقبل غير الروابط الرسمية ديال GitHub.')};
+$('copyRoom').onclick=async()=>{try{await navigator.clipboard.writeText($('roomCode').textContent);netStatus('تنسخ الكود. صيفطو لصاحبك.')}catch{netStatus('حدد الكود ونسخو يدوياً.')}};
+$('rematch').onclick=()=>sendNet({type:'rematch-request'});
+document.addEventListener('DOMContentLoaded',()=>{ $('versionNote').textContent='الإصدار '+APP_VERSION;setTimeout(()=>checkUpdates(false),900) });
+function ask(msg,opts){
+ $('pm').innerHTML=`<div class="box dlg"><b>${msg}</b><div class="row" style="justify-content:center;margin:14px 0 0">${opts.map((o,j)=>`<button data-j="${j}">${o[0]}</button>`).join('')}</div></div>`;
+ $('pm').classList.remove('hide');
+ $('pm').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('pm').classList.add('hide');const f=opts[+b.dataset.j][1];if(f)f()}}
+$('rs').onclick=()=>{if(over||busy)return;ask('هل تريد الاستسلام؟',[['نعم، استسلم',()=>{if(mode===2){sendNet({type:'resign'});res=me==='w'?'b':'w'}else res=mode==1?(me=='w'?'b':'w'):(cur.turn=='w'?'b':'w');over='resign';render()}],['إلغاء']])};
+$('dr').onclick=()=>{if(over||busy)return;
+ if(mode===2){drawWaiting=true;sendNet({type:'draw-offer'});netStatus('رسلتي عرض التعادل، كنستناو الجواب.');render();return}
+ if(mode==1){const ws=cur.turn=='w'?ev(cur):-ev(cur),bs=me=='w'?-ws:ws;
+  if(bs<60)ask('الكمبيوتر قبل التعادل 🤝',[['حسنا',()=>{over='draw';render()}]]);else ask('الكمبيوتر رفض عرض التعادل',[['حسنا']])}
+ else ask(`${cur.turn=='w'?'الأسود':'الأبيض'}: هل تقبل عرض التعادل؟`,[['نعم، أقبل',()=>{over='draw';render()}],['لا، أرفض']])};
+$('fs').onclick=()=>{try{const d=document;if(d.fullscreenElement)d.exitFullscreen();else d.documentElement.requestFullscreen()}catch(e){}};
+$('bd').onclick=e=>{const q=e.target.closest('.sq');if(q)click(+q.dataset.i)};
+$('re').onclick=()=>{if(botTimer){clearTimeout(botTimer);botTimer=null}busy=0;fx.stop();closeNetwork();$('game').classList.add('hide');$('setup').classList.remove('hide');$('online').classList.toggle('hide',mode!==2)};
+$('un').onclick=()=>{
+ if(busy||!H.length)return;
+ let x=H.pop();cur=x.s;lm=x.lm;
+ if(mode==1&&cur.turn!=me&&H.length){x=H.pop();cur=x.s;lm=x.lm}
+ sel=-1;next()};
+</script>
+<script>
+(() => {
+  const key = 'dark-chess-profile-v1';
+  const $ = id => document.getElementById(id);
+  const freshId = () => 'dc-' + (globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+  let profile = { id: '', name: '', friends: [] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (saved && typeof saved.name === 'string' && typeof saved.id === 'string' && Array.isArray(saved.friends)) profile = saved;
+  } catch {}
+  let presence = null, online = false;
+  const links = new Map(), requests = new Map(), sent = new Set();
+  const style = document.createElement('style');
+  style.textContent = `
+    #profileOpen{width:100%;margin:4px 0 8px;color:#e9d5af}
+    .profile-overlay{position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:14px}
+    .profile-box{background:#24211e;color:var(--fg);border:1px solid #66533f;border-radius:20px;padding:20px;width:min(100%,460px);max-height:90vh;overflow:auto;box-shadow:0 16px 48px #0009}
+    .profile-box h2,.profile-box h3{color:#e9d5af;margin:8px 0}
+    .profile-box input{width:100%;background:#191816;color:var(--fg);border:1px solid #675542;border-radius:10px;padding:10px;font:inherit;margin:5px 0}
+    .profile-box .row{margin:8px 0;gap:6px}.profile-box button{padding:8px 11px;font-size:14px}
+    .profile-entry{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid #514638;overflow-wrap:anywhere}
+    .profile-entry span{flex:1}.profile-code{display:block;direction:ltr;text-align:center;overflow-wrap:anywhere;color:#9fe3bd;font-family:monospace}
+    #profileNotice{padding:10px;border:1px solid #795b38;border-radius:12px;margin:8px 0;background:#30271d}
+  `;
+  document.head.appendChild(style);
+  const open = document.createElement('button');
+  open.id = 'profileOpen'; open.textContent = '◉ الحساب والأصدقاء';
+  $('setup').insertBefore(open, $('setup').firstChild);
+  const overlay = document.createElement('div');
+  overlay.className = 'profile-overlay hide';
+  overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', 'الحساب والأصدقاء');
+  overlay.innerHTML = `<section class="profile-box">
+    <div class="row"><h2 style="flex:1">الحساب والأصدقاء</h2><button id="profileClose">إغلاق</button></div>
+    <label for="profileName">الاسم ديالك</label><input id="profileName" maxlength="24" autocomplete="nickname" placeholder="كتب اسمك">
+    <div class="row"><button id="profileSave">حفظ الملف</button><button id="profileConnect">تشغيل الأصدقاء أونلاين</button></div>
+    <div class="small">الملف ولائحة الأصدقاء كيتحفظو فهاد الجهاز. الأسماء غير ألقاب، والربط بين اللاعبين كيحتاج الإنترنت وتشغيل الأصدقاء أونلاين.</div>
+    <p id="profileStatus" class="small" aria-live="polite"></p>
+    <b>الكود ديالك</b><output id="profileCode" class="profile-code">حفظ الاسم أولاً</output>
+    <div class="row"><button id="profileCopy">نسخ الكود</button></div>
+    <h3>إضافة صديق</h3><form id="friendForm"><input id="friendCode" dir="ltr" maxlength="80" placeholder="كود الصديق" required><button type="submit">إرسال طلب</button></form>
+    <h3>الطلبات</h3><div id="friendRequests"></div>
+    <h3>الأصدقاء</h3><div id="friendList"></div>
+  </section>`;
+  $('app').appendChild(overlay);
+  const notice = document.createElement('div'); notice.id = 'profileNotice'; notice.className = 'hide';
+  $('app').insertBefore(notice, $('setup'));
+  const status = message => { $('profileStatus').textContent = message; };
+  const save = () => { try { localStorage.setItem(key, JSON.stringify(profile)); return true; } catch { status('التخزين المحلي غير متوفر فهاد المتصفح.'); return false; } };
+  const known = id => profile.friends.find(f => f.id === id);
+  const cleanName = value => String(value || '').trim().slice(0, 24) || 'لاعب';
+  const button = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; return b; };
+  const entry = (parent, name, actions) => {
+    const row = document.createElement('div'); row.className = 'profile-entry';
+    const label = document.createElement('span'); label.textContent = name; row.append(label, ...actions); parent.appendChild(row);
+  };
+  function render() {
+    $('profileName').value = profile.name; $('profileCode').textContent = profile.id || 'حفظ الاسم أولاً';
+    $('profileConnect').textContent = online ? 'إيقاف الأصدقاء أونلاين' : 'تشغيل الأصدقاء أونلاين';
+    const list = $('friendList'), incoming = $('friendRequests'); list.replaceChildren(); incoming.replaceChildren();
+    if (!profile.friends.length) list.textContent = 'ما عندك حتى صديق مسجل دابا.';
+    for (const f of profile.friends) entry(list, f.name, [
+      button('دعوة للعب', () => invite(f.id)),
+      button('حذف', () => { profile.friends = profile.friends.filter(x => x.id !== f.id); save(); render(); })
+    ]);
+    if (!requests.size) incoming.textContent = 'ما كاين حتى طلب.';
+    for (const [id, name] of requests) entry(incoming, name, [
+      button('قبول', async () => {
+        try { await sendTo(id, { type: 'accept', name: profile.name }); if (!known(id)) profile.friends.push({ id, name }); requests.delete(id); save(); render(); status('تقبل الطلب.'); }
+        catch { status('الصديق ما بقاش متصل.'); }
+      }),
+      button('رفض', () => { sendTo(id, { type: 'decline' }).catch(() => {}); requests.delete(id); render(); })
+    ]);
+  }
+  function addFriend(id, name) {
+    if (!known(id)) profile.friends.push({ id, name: cleanName(name) });
+    save(); render();
+  }
+  function showInvite(id, room) {
+    const f = known(id); if (!f || !/^[a-zA-Z0-9_-]{4,100}$/.test(room)) return;
+    notice.replaceChildren(document.createTextNode(f.name + ' كيعرض عليك تلعب. '),
+      button('قبول وفتح لعبة', () => {
+        notice.classList.add('hide'); overlay.classList.add('hide');
+        $('joinCode').value = room; beginOnline('join');
+      }),
+      button('رفض', () => notice.classList.add('hide')));
+    notice.classList.remove('hide');
+  }
+  function bind(c) {
+    c.on('open', () => links.set(c.peer, c));
+    c.on('data', d => {
+      if (!d || typeof d.type !== 'string') return;
+      const id = c.peer, name = cleanName(d.name);
+      if (d.type === 'request') {
+        if (known(id)) { sendTo(id, { type: 'accept', name: profile.name }).catch(() => {}); return; }
+        if (requests.size < 30) requests.set(id, name);
+        status('وصلك طلب صداقة.'); render();
+      } else if (d.type === 'accept' && sent.has(id)) {
+        sent.delete(id); addFriend(id, name); status('تقبل طلب الصداقة.');
+      } else if (d.type === 'decline' && sent.has(id)) {
+        sent.delete(id); status('ترفض طلب الصداقة.');
+      } else if (d.type === 'invite' && typeof d.room === 'string') showInvite(id, d.room);
+    });
+    c.on('close', () => { if (links.get(c.peer) === c) links.delete(c.peer); });
+    c.on('error', () => { if (links.get(c.peer) === c) links.delete(c.peer); });
+  }
+  function sendTo(id, message) {
+    return new Promise((resolve, reject) => {
+      if (!online || !presence) { reject(new Error('offline')); return; }
+      let c = links.get(id);
+      if (!c || !c.open) { c = presence.connect(id, { reliable: true }); bind(c); }
+      if (c.open) { c.send(message); resolve(); return; }
+      const timer = setTimeout(() => { try { c.close(); } catch {} reject(new Error('timeout')); }, 12000);
+      c.on('open', () => { clearTimeout(timer); c.send(message); resolve(); });
+      c.on('error', () => { clearTimeout(timer); reject(new Error('connection')); });
+      c.on('close', () => { clearTimeout(timer); reject(new Error('closed')); });
+    });
+  }
+  function stop() {
+    online = false; links.clear(); requests.clear(); sent.clear();
+    if (presence) { const old = presence; presence = null; try { old.destroy(); } catch {} }
+    render(); status('الأصدقاء أونلاين مطفيين.');
+  }
+  function connect() {
+    if (!profile.id || !profile.name) { status('حفظ الاسم أولاً.'); return; }
+    if (typeof Peer === 'undefined') { status('خدمة الاتصال غير متوفرة.'); return; }
+    if (presence) return;
+    status('كنربطو بخدمة الأصدقاء...');
+    const p = new Peer(profile.id, { debug: 0 }); presence = p;
+    p.on('open', () => { if (presence !== p) return; online = true; render(); status('متصل. تقدر تستقبل الطلبات مادام اللعبة محلولة.'); });
+    p.on('connection', bind);
+    p.on('disconnected', () => { if (presence === p) { online = false; render(); status('تقطع الاتصال. طفي وشعل الأصدقاء باش تعاود تربط.'); } });
+    p.on('error', () => { if (presence === p) { stop(); status('تعذر الاتصال بخدمة الأصدقاء. عاود المحاولة.'); } });
+  }
+  async function invite(id) {
+    if (!online) { status('شعل الأصدقاء أونلاين أولاً.'); return; }
+    overlay.classList.add('hide'); $('roomCode').textContent = '';
+    beginOnline('host');
+    const start = Date.now();
+    const timer = setInterval(async () => {
+      const room = $('roomCode').textContent.trim();
+      if (!room && Date.now() - start < 16000) return;
+      clearInterval(timer);
+      try {
+        if (!room) throw new Error('room');
+        await sendTo(id, { type: 'invite', room });
+        netStatus('تصيفطات الدعوة للصديق. تسنى يدخل للغرفة.');
+      } catch { netStatus('ما قدرناش نصيفطو الدعوة. شارك كود الغرفة يدوياً.'); }
+    }, 250);
+  }
+  open.onclick = () => { overlay.classList.remove('hide'); render(); $('profileName').focus(); };
+  $('profileClose').onclick = () => { overlay.classList.add('hide'); open.focus(); };
+  $('profileSave').onclick = () => {
+    const name = $('profileName').value.trim().slice(0, 24); if (!name) { status('كتب الاسم أولاً.'); return; }
+    profile.name = name; if (!profile.id) profile.id = freshId();
+    if (save()) status('تحفظ الملف فهاد الجهاز.'); render();
+  };
+  $('profileConnect').onclick = () => presence ? stop() : connect();
+  $('profileCopy').onclick = async () => {
+    if (!profile.id) { status('حفظ الاسم أولاً.'); return; }
+    try { await navigator.clipboard.writeText(profile.id); status('تنسخ الكود.'); }
+    catch { status('حدد الكود ونسخو يدوياً.'); }
+  };
+  $('friendForm').onsubmit = async e => {
+    e.preventDefault(); const id = $('friendCode').value.trim();
+    if (!online) { status('شعل الأصدقاء أونلاين أولاً.'); return; }
+    if (!/^dc-[a-zA-Z0-9_-]{6,75}$/.test(id) || id === profile.id) { status('دخل كود صديق صالح.'); return; }
+    if (known(id)) { status('هاد الشخص راه فالأصدقاء.'); return; }
+    try { sent.add(id); await sendTo(id, { type: 'request', name: profile.name }); status('تصيفط الطلب، تسنى القبول.'); $('friendCode').value = ''; }
+    catch { sent.delete(id); status('الصديق ما متصلش. خاصو يشعل الأصدقاء أونلاين.'); }
+  };
+  window.addEventListener('pagehide', () => { if (presence) presence.destroy(); });
+  render();
+})();
+
+</script>
+</body>
+</html>
